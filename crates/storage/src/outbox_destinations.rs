@@ -185,9 +185,9 @@ pub async fn upsert_destination(
     })
     .await?;
 
-    let row = sqlx::query(&format!(
+    let row = sqlx::query(sqlx::AssertSqlSafe(format!(
         "SELECT {DESTINATION_COLUMNS} FROM outbox_destinations WHERE code = ?"
-    ))
+    )))
     .bind(&destination.code)
     .fetch_one(pool)
     .await?;
@@ -198,9 +198,9 @@ pub async fn list_enabled_destinations(
     pool: &SqlitePool,
 ) -> Result<Vec<DestinationRow>, PoolError> {
     let rows = observed("list_outbox_destinations", async {
-        sqlx::query(&format!(
+        sqlx::query(sqlx::AssertSqlSafe(format!(
             "SELECT {DESTINATION_COLUMNS} FROM outbox_destinations WHERE enabled = 1 ORDER BY code"
-        ))
+        )))
         .fetch_all(pool)
         .await
     })
@@ -486,11 +486,11 @@ pub async fn delivery_attempts_for_submission(
     outbox_id: Uuid,
 ) -> Result<Vec<DeliveryAttemptRow>, PoolError> {
     let rows = observed("list_outbox_delivery_attempts", async {
-        sqlx::query(&format!(
+        sqlx::query(sqlx::AssertSqlSafe(format!(
             "SELECT {ATTEMPT_COLUMNS} FROM outbox_delivery_attempts a \
              JOIN outbox_destinations d ON d.id = a.destination_id \
              WHERE a.outbox_id = ? ORDER BY d.code"
-        ))
+        )))
         .bind(outbox_id.to_string())
         .fetch_all(pool)
         .await
@@ -505,11 +505,11 @@ pub async fn dead_letter_deliveries(
     limit: i64,
 ) -> Result<Vec<DeliveryAttemptRow>, PoolError> {
     let rows = observed("list_outbox_dead_letters", async {
-        sqlx::query(&format!(
+        sqlx::query(sqlx::AssertSqlSafe(format!(
             "SELECT {ATTEMPT_COLUMNS} FROM outbox_delivery_attempts a \
              JOIN outbox_destinations d ON d.id = a.destination_id \
              WHERE a.status = 'dead_letter' ORDER BY a.updated_at DESC LIMIT ?"
-        ))
+        )))
         .bind(limit)
         .fetch_all(pool)
         .await

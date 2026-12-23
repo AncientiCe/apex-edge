@@ -109,9 +109,9 @@ pub async fn get_catalog_item(
     store_id: Uuid,
     item_id: Uuid,
 ) -> Result<Option<CatalogItemRow>, PoolError> {
-    let row = sqlx::query_as::<_, CatalogRow>(&format!(
+    let row = sqlx::query_as::<_, CatalogRow>(sqlx::AssertSqlSafe(format!(
         "SELECT {SELECT_CATALOG_COLS} FROM catalog_items WHERE id = ? AND store_id = ?"
-    ))
+    )))
     .bind(item_id.to_string())
     .bind(store_id.to_string())
     .fetch_optional(pool)
@@ -124,9 +124,9 @@ pub async fn get_catalog_item_by_sku(
     store_id: Uuid,
     sku: &str,
 ) -> Result<Option<CatalogItemRow>, PoolError> {
-    let row = sqlx::query_as::<_, CatalogRow>(&format!(
+    let row = sqlx::query_as::<_, CatalogRow>(sqlx::AssertSqlSafe(format!(
         "SELECT {SELECT_CATALOG_COLS} FROM catalog_items WHERE store_id = ? AND sku = ?"
-    ))
+    )))
     .bind(store_id.to_string())
     .bind(sku)
     .fetch_optional(pool)
@@ -200,9 +200,9 @@ pub async fn list_catalog_items(
     );
     let rows: Vec<CatalogRow> = match (category_id, q_trimmed, name_pattern.as_ref()) {
         (None, None, _) => {
-            sqlx::query_as::<_, CatalogRow>(&format!(
+            sqlx::query_as::<_, CatalogRow>(sqlx::AssertSqlSafe(format!(
                 "{list_sql_base} ORDER BY name LIMIT ? OFFSET ?"
-            ))
+            )))
             .bind(store_id.to_string())
             .bind(limit as i64)
             .bind(offset as i64)
@@ -210,9 +210,9 @@ pub async fn list_catalog_items(
             .await?
         }
         (Some(cid), None, _) => {
-            sqlx::query_as::<_, CatalogRow>(&format!(
+            sqlx::query_as::<_, CatalogRow>(sqlx::AssertSqlSafe(format!(
                 "{list_sql_cat} ORDER BY name LIMIT ? OFFSET ?"
-            ))
+            )))
             .bind(store_id.to_string())
             .bind(cid.to_string())
             .bind(limit as i64)
@@ -221,20 +221,22 @@ pub async fn list_catalog_items(
             .await?
         }
         (None, Some(qs), Some(pat)) => {
-            sqlx::query_as::<_, CatalogRow>(&format!("{list_sql_q} ORDER BY name LIMIT ? OFFSET ?"))
-                .bind(store_id.to_string())
-                .bind(qs)
-                .bind(pat)
-                .bind(pat)
-                .bind(limit as i64)
-                .bind(offset as i64)
-                .fetch_all(pool)
-                .await?
+            sqlx::query_as::<_, CatalogRow>(sqlx::AssertSqlSafe(format!(
+                "{list_sql_q} ORDER BY name LIMIT ? OFFSET ?"
+            )))
+            .bind(store_id.to_string())
+            .bind(qs)
+            .bind(pat)
+            .bind(pat)
+            .bind(limit as i64)
+            .bind(offset as i64)
+            .fetch_all(pool)
+            .await?
         }
         (Some(cid), Some(qs), Some(pat)) => {
-            sqlx::query_as::<_, CatalogRow>(&format!(
+            sqlx::query_as::<_, CatalogRow>(sqlx::AssertSqlSafe(format!(
                 "{list_sql_cat_q} ORDER BY name LIMIT ? OFFSET ?"
-            ))
+            )))
             .bind(store_id.to_string())
             .bind(cid.to_string())
             .bind(qs)

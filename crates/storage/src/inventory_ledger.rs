@@ -114,9 +114,9 @@ pub async fn get_inventory_state(
     store_id: Uuid,
     item_id: Uuid,
 ) -> Result<Option<InventoryStateRow>, PoolError> {
-    let row = sqlx::query_as::<_, StateTuple>(&format!(
+    let row = sqlx::query_as::<_, StateTuple>(sqlx::AssertSqlSafe(format!(
         "SELECT {SELECT_STATE_COLS} FROM inventory_state WHERE store_id = ? AND item_id = ?"
-    ))
+    )))
     .bind(store_id.to_string())
     .bind(item_id.to_string())
     .fetch_optional(pool)

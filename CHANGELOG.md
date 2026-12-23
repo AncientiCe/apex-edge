@@ -9,6 +9,15 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- Upgrade `sqlx` to 0.9 and `rusqlite` to 0.43, which bundle a patched SQLite, and refresh `openssl`, `serde_json`, `url` and `quinn-udp`. `cargo audit` reports no known vulnerabilities.
+- Update `rustix`, `hyper` and `pin-project-lite` to clear an unsoundness notice, an abandoned crate and a yanked version.
+
+### Removed
+
+- Unused dependencies in the API and contracts crates, fake-hq and synthetic-journey.
+
 ## [2.2.1] — 2026-11-03
 
 Payment and return safety fixes, trusted approval authorization, and dependency security updates.

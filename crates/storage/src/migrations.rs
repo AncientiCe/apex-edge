@@ -60,6 +60,30 @@ pub enum MigrationError {
     Sqlx(#[from] sqlx::Error),
 }
 
+/// Runs every statement of an embedded migration script.
+async fn execute_script(pool: &SqlitePool, sql: &'static str) -> Result<(), MigrationError> {
+    execute_statements(pool, sql, |_| true).await
+}
+
+/// Runs the statements of an embedded migration script that `wanted` accepts.
+async fn execute_statements(
+    pool: &SqlitePool,
+    sql: &'static str,
+    wanted: impl Fn(&str) -> bool,
+) -> Result<(), MigrationError> {
+    let sql_no_comments = strip_sql_comment_lines(sql);
+    for stmt in sql_no_comments.split(';').map(str::trim) {
+        if stmt.is_empty() || !wanted(stmt) {
+            continue;
+        }
+        // `sql` is 'static, so this is migration text built into the binary, never input.
+        sqlx::query(sqlx::AssertSqlSafe(stmt.to_string()))
+            .execute(pool)
+            .await?;
+    }
+    Ok(())
+}
+
 async fn column_exists(
     pool: &SqlitePool,
     table: &str,
@@ -76,14 +100,7 @@ async fn column_exists(
 
 pub async fn run_migrations(pool: &SqlitePool) -> Result<(), MigrationError> {
     for sql in &[MIGRATION_001, MIGRATION_002, MIGRATION_003, MIGRATION_004] {
-        let sql_no_comments = strip_sql_comment_lines(sql);
-        for stmt in sql_no_comments.split(';').filter(|s| !s.trim().is_empty()) {
-            let stmt = stmt.trim();
-            if stmt.is_empty() {
-                continue;
-            }
-            sqlx::query(stmt).execute(pool).await?;
-        }
+        execute_script(pool, sql).await?;
     }
     if !column_exists(pool, "customers", "email").await? {
         if let Err(e) = sqlx::query("ALTER TABLE customers ADD COLUMN email TEXT")
@@ -134,7 +151,7 @@ pub async fn run_migrations(pool: &SqlitePool) -> Result<(), MigrationError> {
         ),
     ] {
         if !column_exists(pool, table, column).await? {
-            if let Err(e) = sqlx::query(ddl).execute(pool).await {
+            if let Err(e) = sqlx::query(*ddl).execute(pool).await {
                 if !e.to_string().contains("duplicate column name") {
                     return Err(e.into());
                 }
@@ -142,14 +159,7 @@ pub async fn run_migrations(pool: &SqlitePool) -> Result<(), MigrationError> {
         }
     }
     for sql in &[MIGRATION_006, MIGRATION_007, MIGRATION_009] {
-        let sql_no_comments = strip_sql_comment_lines(sql);
-        for stmt in sql_no_comments.split(';').filter(|s| !s.trim().is_empty()) {
-            let stmt = stmt.trim();
-            if stmt.is_empty() {
-                continue;
-            }
-            sqlx::query(stmt).execute(pool).await?;
-        }
+        execute_script(pool, sql).await?;
     }
     // Migration 012: audit-log hash chain columns (additive, idempotent).
     for (table, column, ddl) in &[
@@ -170,7 +180,7 @@ pub async fn run_migrations(pool: &SqlitePool) -> Result<(), MigrationError> {
         ),
     ] {
         if !column_exists(pool, table, column).await? {
-            if let Err(e) = sqlx::query(ddl).execute(pool).await {
+            if let Err(e) = sqlx::query(*ddl).execute(pool).await {
                 if !e.to_string().contains("duplicate column name") {
                     return Err(e.into());
                 }
@@ -184,14 +194,7 @@ pub async fn run_migrations(pool: &SqlitePool) -> Result<(), MigrationError> {
         MIGRATION_013,
         MIGRATION_014,
     ] {
-        let sql_no_comments = strip_sql_comment_lines(sql);
-        for stmt in sql_no_comments.split(';').filter(|s| !s.trim().is_empty()) {
-            let stmt = stmt.trim();
-            if stmt.is_empty() {
-                continue;
-            }
-            sqlx::query(stmt).execute(pool).await?;
-        }
+        execute_script(pool, sql).await?;
     }
     for (table, column, ddl) in &[
         (
@@ -216,69 +219,21 @@ pub async fn run_migrations(pool: &SqlitePool) -> Result<(), MigrationError> {
         ),
     ] {
         if !column_exists(pool, table, column).await? {
-            if let Err(e) = sqlx::query(ddl).execute(pool).await {
+            if let Err(e) = sqlx::query(*ddl).execute(pool).await {
                 if !e.to_string().contains("duplicate column name") {
                     return Err(e.into());
                 }
             }
         }
     }
-    let sql_no_comments = strip_sql_comment_lines(MIGRATION_015);
-    for stmt in sql_no_comments.split(';').filter(|s| !s.trim().is_empty()) {
-        let stmt = stmt.trim();
-        if stmt.is_empty() || stmt.starts_with("ALTER TABLE") {
-            continue;
-        }
-        sqlx::query(stmt).execute(pool).await?;
-    }
-    let sql_no_comments = strip_sql_comment_lines(MIGRATION_016);
-    for stmt in sql_no_comments.split(';').filter(|s| !s.trim().is_empty()) {
-        let stmt = stmt.trim();
-        if stmt.is_empty() {
-            continue;
-        }
-        sqlx::query(stmt).execute(pool).await?;
-    }
-    let sql_no_comments = strip_sql_comment_lines(MIGRATION_017);
-    for stmt in sql_no_comments.split(';').filter(|s| !s.trim().is_empty()) {
-        let stmt = stmt.trim();
-        if stmt.is_empty() {
-            continue;
-        }
-        sqlx::query(stmt).execute(pool).await?;
-    }
-    let sql_no_comments = strip_sql_comment_lines(MIGRATION_018);
-    for stmt in sql_no_comments.split(';').filter(|s| !s.trim().is_empty()) {
-        let stmt = stmt.trim();
-        if stmt.is_empty() {
-            continue;
-        }
-        sqlx::query(stmt).execute(pool).await?;
-    }
-    let sql_no_comments = strip_sql_comment_lines(MIGRATION_019);
-    for stmt in sql_no_comments.split(';').filter(|s| !s.trim().is_empty()) {
-        let stmt = stmt.trim();
-        if stmt.is_empty() {
-            continue;
-        }
-        sqlx::query(stmt).execute(pool).await?;
-    }
-    let sql_no_comments = strip_sql_comment_lines(MIGRATION_020);
-    for stmt in sql_no_comments.split(';').filter(|s| !s.trim().is_empty()) {
-        let stmt = stmt.trim();
-        if stmt.is_empty() {
-            continue;
-        }
-        sqlx::query(stmt).execute(pool).await?;
-    }
-    let sql_no_comments = strip_sql_comment_lines(MIGRATION_021);
-    for stmt in sql_no_comments.split(';').filter(|s| !s.trim().is_empty()) {
-        let stmt = stmt.trim();
-        if stmt.is_empty() {
-            continue;
-        }
-        sqlx::query(stmt).execute(pool).await?;
-    }
+    // The ALTER statements in 015 already ran above, guarded by column checks.
+    execute_statements(pool, MIGRATION_015, |stmt| !stmt.starts_with("ALTER TABLE")).await?;
+    execute_script(pool, MIGRATION_016).await?;
+    execute_script(pool, MIGRATION_017).await?;
+    execute_script(pool, MIGRATION_018).await?;
+    execute_script(pool, MIGRATION_019).await?;
+    execute_script(pool, MIGRATION_020).await?;
+    execute_script(pool, MIGRATION_021).await?;
     // Migration 021 (additive): record which register claimed a parked cart during handoff.
     for (table, column, ddl) in &[(
         "parked_carts",
@@ -286,7 +241,7 @@ pub async fn run_migrations(pool: &SqlitePool) -> Result<(), MigrationError> {
         "ALTER TABLE parked_carts ADD COLUMN recalled_by_register_id TEXT",
     )] {
         if !column_exists(pool, table, column).await? {
-            if let Err(e) = sqlx::query(ddl).execute(pool).await {
+            if let Err(e) = sqlx::query(*ddl).execute(pool).await {
                 if !e.to_string().contains("duplicate column name") {
                     return Err(e.into());
                 }
@@ -312,7 +267,7 @@ pub async fn run_migrations(pool: &SqlitePool) -> Result<(), MigrationError> {
         ),
     ] {
         if !column_exists(pool, table, column).await? {
-            if let Err(e) = sqlx::query(ddl).execute(pool).await {
+            if let Err(e) = sqlx::query(*ddl).execute(pool).await {
                 if !e.to_string().contains("duplicate column name") {
                     return Err(e.into());
                 }
@@ -327,7 +282,7 @@ pub async fn run_migrations(pool: &SqlitePool) -> Result<(), MigrationError> {
         "ALTER TABLE gift_cards ADD COLUMN store_id TEXT NOT NULL DEFAULT ''",
     )] {
         if !column_exists(pool, table, column).await? {
-            if let Err(e) = sqlx::query(ddl).execute(pool).await {
+            if let Err(e) = sqlx::query(*ddl).execute(pool).await {
                 if !e.to_string().contains("duplicate column name") {
                     return Err(e.into());
                 }
@@ -345,14 +300,7 @@ pub async fn run_migrations(pool: &SqlitePool) -> Result<(), MigrationError> {
         MIGRATION_027,
         MIGRATION_028,
     ] {
-        let sql_no_comments = strip_sql_comment_lines(migration);
-        for stmt in sql_no_comments.split(';').filter(|s| !s.trim().is_empty()) {
-            let stmt = stmt.trim();
-            if stmt.is_empty() {
-                continue;
-            }
-            sqlx::query(stmt).execute(pool).await?;
-        }
+        execute_script(pool, migration).await?;
     }
     for (table, column, ddl) in &[
         (
@@ -425,7 +373,7 @@ pub async fn run_migrations(pool: &SqlitePool) -> Result<(), MigrationError> {
         ),
     ] {
         if !column_exists(pool, table, column).await? {
-            if let Err(e) = sqlx::query(ddl).execute(pool).await {
+            if let Err(e) = sqlx::query(*ddl).execute(pool).await {
                 if !e.to_string().contains("duplicate column name") {
                     return Err(e.into());
                 }
@@ -450,14 +398,7 @@ pub async fn run_down_v0_6_0(pool: &SqlitePool) -> Result<(), MigrationError> {
         DOWN_028, DOWN_027, DOWN_026, DOWN_025, DOWN_024, DOWN_021, DOWN_020, DOWN_019, DOWN_018,
         DOWN_017, DOWN_016, DOWN_015, DOWN_014, DOWN_013, DOWN_012, DOWN_011, DOWN_010,
     ] {
-        let sql_no_comments = strip_sql_comment_lines(sql);
-        for stmt in sql_no_comments.split(';').filter(|s| !s.trim().is_empty()) {
-            let stmt = stmt.trim();
-            if stmt.is_empty() {
-                continue;
-            }
-            sqlx::query(stmt).execute(pool).await?;
-        }
+        execute_script(pool, sql).await?;
     }
     Ok(())
 }

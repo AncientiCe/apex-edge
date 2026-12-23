@@ -10,7 +10,7 @@ apex-edge-giftcards = { path = "../giftcards" }
 apex-edge-metrics = { path = "../metrics" }
 metrics = "0.23"
 tokio = { version = "1", features = ["sync", "fs"] }
-sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite"] }
 thiserror = "1.0"
 uuid = { version = "1.0", features = ["v4", "serde"] }
 chrono = { version = "0.4", features = ["serde"] }

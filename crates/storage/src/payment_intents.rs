@@ -141,10 +141,10 @@ pub async fn insert_payment_intent(
     pool: &SqlitePool,
     input: NewPaymentIntent,
 ) -> Result<PaymentIntentRecord, PoolError> {
-    if let Some(existing) = sqlx::query(&format!(
+    if let Some(existing) = sqlx::query(sqlx::AssertSqlSafe(format!(
         "SELECT {SELECT_COLUMNS} FROM payment_intents \
          WHERE idempotency_key = ? AND provider = ? AND tender_id = ?"
-    ))
+    )))
     .bind(input.idempotency_key.to_string())
     .bind(&input.provider)
     .bind(input.tender_id.to_string())
@@ -202,9 +202,9 @@ pub async fn get_payment_intent(
     pool: &SqlitePool,
     id: Uuid,
 ) -> Result<Option<PaymentIntentRecord>, PoolError> {
-    let row = sqlx::query(&format!(
+    let row = sqlx::query(sqlx::AssertSqlSafe(format!(
         "SELECT {SELECT_COLUMNS} FROM payment_intents WHERE id = ?"
-    ))
+    )))
     .bind(id.to_string())
     .fetch_optional(pool)
     .await?;
@@ -216,10 +216,10 @@ pub async fn list_payment_intents_for_cart(
     store_id: Uuid,
     cart_id: Uuid,
 ) -> Result<Vec<PaymentIntentRecord>, PoolError> {
-    let rows = sqlx::query(&format!(
+    let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
         "SELECT {SELECT_COLUMNS} FROM payment_intents \
          WHERE store_id = ? AND cart_id = ? ORDER BY created_at"
-    ))
+    )))
     .bind(store_id.to_string())
     .bind(cart_id.to_string())
     .fetch_all(pool)
@@ -382,10 +382,10 @@ pub async fn fetch_payment_intents_awaiting_reversal(
     pool: &SqlitePool,
     limit: i64,
 ) -> Result<Vec<PaymentIntentRecord>, PoolError> {
-    let rows = sqlx::query(&format!(
+    let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
         "SELECT {SELECT_COLUMNS} FROM payment_intents WHERE state = ? \
          ORDER BY updated_at LIMIT ?"
-    ))
+    )))
     .bind(PaymentIntentState::ReversalPending.as_str())
     .bind(limit)
     .fetch_all(pool)
