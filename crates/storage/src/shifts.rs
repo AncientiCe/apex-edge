@@ -1,6 +1,6 @@
 //! Till & Shift persistence.
 
-use chrono::Utc;
+use apex_edge_clock::Timestamp;
 use serde::{Deserialize, Serialize};
 use sqlx::{Row, SqlitePool};
 use uuid::Uuid;
@@ -30,7 +30,7 @@ pub async fn open_shift(
     associate_id: Option<&str>,
     opening_float_cents: u64,
 ) -> Result<(), PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     sqlx::query(
         "INSERT INTO shifts (id, store_id, register_id, associate_id, state, opening_float_cents, opened_at) \
          VALUES (?, ?, ?, ?, 'open', ?, ?)",
@@ -124,7 +124,7 @@ pub async fn close_shift<'e, E>(
 where
     E: sqlx::Executor<'e, Database = sqlx::Sqlite>,
 {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     sqlx::query(
         "UPDATE shifts SET state = 'closed', closing_counted_cents = ?, expected_cents = ?, \
             variance_cents = ?, closed_at = ? WHERE id = ?",
@@ -148,7 +148,7 @@ pub async fn insert_shift_movement(
     reason: Option<&str>,
     approval_id: Option<Uuid>,
 ) -> Result<(), PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     sqlx::query(
         "INSERT INTO shift_movements (id, shift_id, kind, amount_cents, reason, approval_id, created_at) \
          VALUES (?, ?, ?, ?, ?, ?, ?)",

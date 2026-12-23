@@ -5,7 +5,7 @@ edition = "2021"
 
 [dependencies]
 apex-edge-contracts = { path = "../contracts" }
-chrono = { version = "0.4", features = ["serde"] }
+apex-edge-clock = { path = "../clock" }
 apex-edge-metrics = { path = "../metrics" }
 metrics = "0.23"
 apex-edge-domain = { path = "../domain" }

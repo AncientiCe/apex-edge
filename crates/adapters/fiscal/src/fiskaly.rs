@@ -305,7 +305,7 @@ impl FiscalProvider for FiskalyProvider {
             fiscal_id,
             signature,
             qr_payload,
-            signed_at: chrono::Utc::now(),
+            signed_at: apex_edge_clock::Timestamp::now(),
         })
     }
 }

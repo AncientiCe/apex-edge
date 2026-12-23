@@ -1,6 +1,6 @@
 //! Auth contracts for device pairing and session exchange.
 
-use chrono::{DateTime, Utc};
+use apex_edge_clock::Timestamp;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -14,7 +14,7 @@ pub struct AuthCreatePairingCodeRequest {
 pub struct AuthCreatePairingCodeResponse {
     pub pairing_code_id: Uuid,
     pub code: String,
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -51,8 +51,8 @@ pub struct AuthSessionRefreshRequest {
 pub struct AuthSessionExchangeResponse {
     pub access_token: String,
     pub refresh_token: String,
-    pub expires_at: DateTime<Utc>,
-    pub refresh_expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
+    pub refresh_expires_at: Timestamp,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

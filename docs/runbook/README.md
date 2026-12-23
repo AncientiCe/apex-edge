@@ -361,7 +361,7 @@ Before deploying a new release, verify each item:
 ### Quality Gates
 - [ ] `cargo fmt --check` — no formatting drift.
 - [ ] `cargo clippy --workspace --all-targets --all-features -- -D warnings` — zero warnings.
-- [ ] `cargo audit` — no known security advisories.
+- [ ] `cargo audit --deny warnings` — no known security advisories or notices.
 - [ ] `cd frontend && npm run lint && npm run test` — ESLint and Vitest both pass.
 
 ### Security

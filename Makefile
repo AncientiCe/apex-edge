@@ -28,7 +28,7 @@ doc-test:
 	cargo test --doc --workspace
 
 audit:
-	cargo audit
+	cargo audit --deny warnings
 
 frontend-lint:
 	cd frontend && npm run lint

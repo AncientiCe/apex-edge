@@ -23,7 +23,7 @@ pub async fn upsert_print_template(
     template_body: &str,
     version: i64,
 ) -> Result<(), PoolError> {
-    let now = chrono::Utc::now().to_rfc3339();
+    let now = apex_edge_clock::Timestamp::now().to_rfc3339();
     sqlx::query(
         "INSERT INTO print_templates (store_id, document_type, template_id, template_body, version, created_at) \
          VALUES (?, ?, ?, ?, ?, ?) \

@@ -1,6 +1,6 @@
 //! Stock operation ledger.
 
-use chrono::{DateTime, Utc};
+use apex_edge_clock::Timestamp;
 use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 use uuid::Uuid;
@@ -27,7 +27,7 @@ pub struct StockMovement {
     pub quantity_delta: i64,
     pub reason: String,
     pub reference: Option<String>,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 pub async fn insert_stock_movement(
@@ -43,7 +43,7 @@ pub async fn insert_stock_movement(
         quantity_delta: input.quantity_delta,
         reason: input.reason.into(),
         reference: input.reference.map(str::to_string),
-        created_at: Utc::now(),
+        created_at: Timestamp::now(),
     };
     sqlx::query(
         "INSERT INTO stock_movements (id, store_id, register_id, item_id, operation, quantity_delta, reason, reference, created_at) \

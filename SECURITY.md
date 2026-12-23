@@ -42,12 +42,12 @@ Out of scope:
 
 ## Dependency Advisories
 
-This project runs `cargo audit` as a required CI quality gate. Known advisories in
+This project runs `cargo audit --deny warnings` as a required CI quality gate. Known advisories in
 third-party dependencies are tracked and resolved on a best-effort basis. To audit
 your own deployment, run:
 
 ```bash
-cargo audit
+cargo audit --deny warnings
 ```
 
 ---

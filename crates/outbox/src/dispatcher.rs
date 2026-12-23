@@ -11,6 +11,7 @@
 //! the submission is dead-lettered even though others took it, because half-delivered is
 //! a failure an operator has to see.
 
+use apex_edge_clock::{Duration, Timestamp};
 use apex_edge_contracts::HqOrderSubmissionResponse;
 use apex_edge_metrics::{
     OUTBOX_DISPATCHER_CYCLES_TOTAL, OUTBOX_DISPATCH_ATTEMPTS_TOTAL,
@@ -24,7 +25,6 @@ use apex_edge_storage::outbox_destinations::{
     schedule_delivery_retry, schedule_unreachable_delivery_retry, settle_finished_submissions,
     upsert_destination, DeliveryState, DestinationRow, DueDelivery, NewDestination,
 };
-use chrono::{Duration, Utc};
 use hmac::{Hmac, Mac};
 use reqwest::header::CONTENT_TYPE;
 use reqwest::Client;
@@ -299,7 +299,7 @@ async fn attempt_delivery(
             return Ok(false);
         }
         SigningSecret::Present(secret) => {
-            let timestamp = Utc::now().timestamp().to_string();
+            let timestamp = Timestamp::now().unix_seconds().to_string();
             request = request
                 .header(TIMESTAMP_HEADER, &timestamp)
                 .header(SIGNATURE_HEADER, sign(&secret, &timestamp, &body));
@@ -352,7 +352,7 @@ async fn attempt_delivery(
             // so it must not use up attempts, or an outage longer than the retry budget
             // would dead-letter every sale taken during it.
             record_attempt(&delivery.destination_code, OUTCOME_UNREACHABLE);
-            let next = Utc::now()
+            let next = Timestamp::now()
                 + Duration::seconds(policy.backoff_delay_seconds(delivery.unreachable_attempts));
             schedule_unreachable_delivery_retry(pool, delivery.attempt_id, next, &e.to_string())
                 .await?;
@@ -439,7 +439,8 @@ async fn retry_or_give_up(
     if delivery.attempts + 1 >= policy.max_attempts {
         give_up(pool, delivery, error).await
     } else {
-        let next = Utc::now() + Duration::seconds(policy.backoff_delay_seconds(delivery.attempts));
+        let next =
+            Timestamp::now() + Duration::seconds(policy.backoff_delay_seconds(delivery.attempts));
         schedule_delivery_retry(pool, delivery.attempt_id, next, error).await?;
         Ok(())
     }
@@ -519,7 +520,7 @@ mod tests {
             endpoint: Some("http://ap".into()),
             enabled: true,
             config,
-            created_at: Utc::now(),
+            created_at: Timestamp::now(),
         }
     }
 

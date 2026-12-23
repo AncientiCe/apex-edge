@@ -9,10 +9,10 @@
 //! keeps working: `pending` while anyone is still owed it, `delivered` once every
 //! destination has taken it, `dead_letter` if any destination never will.
 
+use apex_edge_clock::Timestamp;
 use apex_edge_metrics::{
     DB_OPERATIONS_TOTAL, DB_OPERATION_DURATION_SECONDS, DB_OUTCOME_ERROR, DB_OUTCOME_SUCCESS,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::{Row, SqlitePool};
@@ -71,7 +71,7 @@ pub struct DestinationRow {
     pub endpoint: Option<String>,
     pub enabled: bool,
     pub config: Value,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 /// A delivery that is due now, joined to everything needed to attempt it.
@@ -104,18 +104,16 @@ pub struct DeliveryAttemptRow {
     pub attempts: i64,
     pub unreachable_attempts: i64,
     pub last_error: Option<String>,
-    pub next_attempt_at: Option<DateTime<Utc>>,
-    pub updated_at: DateTime<Utc>,
+    pub next_attempt_at: Option<Timestamp>,
+    pub updated_at: Timestamp,
 }
 
 fn parse_uuid(value: &str) -> Uuid {
     Uuid::parse_str(value).unwrap_or_else(|_| Uuid::nil())
 }
 
-fn parse_timestamp(value: &str) -> DateTime<Utc> {
-    DateTime::parse_from_rfc3339(value)
-        .map(|t| t.with_timezone(&Utc))
-        .unwrap_or_else(|_| Utc::now())
+fn parse_timestamp(value: &str) -> Timestamp {
+    Timestamp::parse(value).unwrap_or_else(|_| Timestamp::now())
 }
 
 fn parse_config(raw: &str) -> Value {
@@ -165,7 +163,7 @@ pub async fn upsert_destination(
     pool: &SqlitePool,
     destination: &NewDestination,
 ) -> Result<DestinationRow, PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let config = destination.config.to_string();
     observed("upsert_outbox_destination", async {
         sqlx::query(
@@ -266,7 +264,7 @@ pub async fn ensure_delivery(
     outbox_id: Uuid,
     destination_id: Uuid,
 ) -> Result<bool, PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let result = observed("ensure_outbox_delivery", async {
         sqlx::query(
             "INSERT OR IGNORE INTO outbox_delivery_attempts \
@@ -290,7 +288,7 @@ pub async fn fetch_due_deliveries(
     pool: &SqlitePool,
     limit: i64,
 ) -> Result<Vec<DueDelivery>, PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let rows = observed("fetch_due_outbox_deliveries", async {
         sqlx::query(
             "SELECT a.id AS attempt_id, a.outbox_id, a.destination_id, a.attempts, \
@@ -332,7 +330,7 @@ pub async fn fetch_due_deliveries(
 }
 
 pub async fn mark_delivery_delivered(pool: &SqlitePool, attempt_id: Uuid) -> Result<(), PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     observed("mark_outbox_delivery_delivered", async {
         sqlx::query(
             "UPDATE outbox_delivery_attempts \
@@ -352,10 +350,10 @@ pub async fn mark_delivery_delivered(pool: &SqlitePool, attempt_id: Uuid) -> Res
 pub async fn schedule_delivery_retry(
     pool: &SqlitePool,
     attempt_id: Uuid,
-    next_attempt_at: DateTime<Utc>,
+    next_attempt_at: Timestamp,
     error: &str,
 ) -> Result<(), PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     observed("schedule_outbox_delivery_retry", async {
         sqlx::query(
             "UPDATE outbox_delivery_attempts \
@@ -382,10 +380,10 @@ pub async fn schedule_delivery_retry(
 pub async fn schedule_unreachable_delivery_retry(
     pool: &SqlitePool,
     attempt_id: Uuid,
-    next_attempt_at: DateTime<Utc>,
+    next_attempt_at: Timestamp,
     error: &str,
 ) -> Result<(), PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     observed("schedule_outbox_unreachable_retry", async {
         sqlx::query(
             "UPDATE outbox_delivery_attempts \
@@ -411,7 +409,7 @@ pub async fn mark_delivery_dead_letter(
     attempt_id: Uuid,
     reason: &str,
 ) -> Result<(), PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     observed("mark_outbox_delivery_dead_letter", async {
         sqlx::query(
             "UPDATE outbox_delivery_attempts \
@@ -434,7 +432,7 @@ pub async fn retry_dead_letter_delivery(
     pool: &SqlitePool,
     attempt_id: Uuid,
 ) -> Result<bool, PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let result = observed("retry_outbox_dead_letter", async {
         sqlx::query(
             "UPDATE outbox_delivery_attempts \

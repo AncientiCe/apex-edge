@@ -9,7 +9,7 @@ use apex_edge_adapters_fiscal::{
     CashPoint, FiscalLine, FiscalTender, FiscalTenderType, FiscalTransaction,
     FiscalTransactionKind,
 };
-use chrono::{TimeZone, Utc};
+use apex_edge_clock::Timestamp;
 use uuid::Uuid;
 
 fn sale() -> FiscalTransaction {
@@ -25,7 +25,7 @@ fn sale() -> FiscalTransaction {
             shift_id: Some(Uuid::nil()),
             operator_id: None,
         },
-        occurred_at: Utc.with_ymd_and_hms(2026, 3, 4, 10, 30, 0).unwrap(),
+        occurred_at: Timestamp::utc(2026, 3, 4, 10, 30, 0),
         currency: "EUR".into(),
         lines: vec![FiscalLine {
             line_id: Uuid::nil(),
@@ -60,8 +60,8 @@ fn closing() -> CashPointClosing {
         shift_id: Uuid::nil(),
         store_id: Uuid::nil(),
         register_id: Uuid::parse_str("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee").unwrap(),
-        opened_at: Utc.with_ymd_and_hms(2026, 3, 4, 8, 0, 0).unwrap(),
-        closed_at: Utc.with_ymd_and_hms(2026, 3, 4, 18, 0, 0).unwrap(),
+        opened_at: Timestamp::utc(2026, 3, 4, 8, 0, 0),
+        closed_at: Timestamp::utc(2026, 3, 4, 18, 0, 0),
         opening_float_cents: 5_000,
         counted_cents: 6_190,
         expected_cents: 6_190,

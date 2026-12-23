@@ -19,13 +19,13 @@
 //! 4. **No partial rows.** Every row in `outbox` has a parseable uuid id, valid
 //!    status ∈ {pending, delivered, dead_letter}, and an integer `attempts ≥ 0`.
 
+use apex_edge_clock::Timestamp;
 use apex_edge_storage::verify_chain;
 use apex_edge_storage::{
     commit_cart_sale, create_sqlite_pool, fetch_pending_outbox, get_inventory_state, insert_outbox,
     mark_delivered, rebase_baseline, release_cart_reservations, run_migrations, set_audit_key,
     try_reserve, AuditKey, ReserveInput,
 };
-use chrono::Utc;
 use proptest::prelude::*;
 use sqlx::SqlitePool;
 use std::sync::Once;
@@ -244,7 +244,7 @@ fn run_ledger(ops: Vec<LedgerOp>) -> Result<(), TestCaseError> {
     rt.block_on(async {
         let mut pool = open(&db_path).await;
         // Establish an HQ baseline so the item is tracked (idempotent across the run).
-        rebase_baseline(&pool, store_id, item_id, 20, Utc::now())
+        rebase_baseline(&pool, store_id, item_id, 20, Timestamp::now())
             .await
             .expect("seed baseline");
 

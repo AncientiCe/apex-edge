@@ -1,6 +1,6 @@
+use apex_edge_clock::Timestamp;
 use apex_edge_contracts::{CouponDefinition, InventoryLevel};
 use apex_edge_storage::*;
-use chrono::Utc;
 use sqlx::sqlite::SqlitePoolOptions;
 use uuid::Uuid;
 
@@ -503,7 +503,7 @@ async fn catalog_item_is_active_flag_is_persisted_on_replace() {
 #[tokio::test]
 async fn sync_status_upsert_and_read_latest_run() {
     let pool = test_pool().await;
-    let started = Utc::now();
+    let started = Timestamp::now();
 
     upsert_latest_sync_run(&pool, "running", Some(started), None, None)
         .await
@@ -516,9 +516,15 @@ async fn sync_status_upsert_and_read_latest_run() {
     assert_eq!(run.finished_at, None);
     assert_eq!(run.last_error, None);
 
-    upsert_latest_sync_run(&pool, "success", Some(started), Some(Utc::now()), None)
-        .await
-        .expect("upsert run success");
+    upsert_latest_sync_run(
+        &pool,
+        "success",
+        Some(started),
+        Some(Timestamp::now()),
+        None,
+    )
+    .await
+    .expect("upsert run success");
     let run2 = get_latest_sync_run(&pool)
         .await
         .expect("get latest run")
@@ -537,7 +543,7 @@ async fn last_successful_sync_survives_a_later_failure() {
         None
     );
 
-    let success_at = Utc::now();
+    let success_at = Timestamp::now();
     record_successful_sync(&pool, success_at)
         .await
         .expect("record success");
@@ -546,8 +552,8 @@ async fn last_successful_sync_survives_a_later_failure() {
     upsert_latest_sync_run(
         &pool,
         "failed",
-        Some(Utc::now()),
-        Some(Utc::now()),
+        Some(Timestamp::now()),
+        Some(Timestamp::now()),
         Some("boom"),
     )
     .await
@@ -557,7 +563,7 @@ async fn last_successful_sync_survives_a_later_failure() {
         .await
         .expect("query last success")
         .expect("a success was recorded");
-    assert_eq!(last.timestamp(), success_at.timestamp());
+    assert_eq!(last.unix_seconds(), success_at.unix_seconds());
 }
 
 // --- Print templates ---
@@ -627,7 +633,7 @@ async fn print_template_upsert_and_get_by_store_and_document_type() {
 #[tokio::test]
 async fn sync_status_upsert_and_read_entity_statuses() {
     let pool = test_pool().await;
-    let now = Utc::now();
+    let now = Timestamp::now();
 
     upsert_entity_sync_status(&pool, "catalog", 100, Some(500), Some(20.0), now, "syncing")
         .await
@@ -651,8 +657,8 @@ async fn sync_status_upsert_and_read_entity_statuses() {
 async fn auth_storage_pairing_device_and_session_roundtrip() {
     let pool = test_pool().await;
     let store_id = Uuid::from_u128(0xABC1);
-    let now = Utc::now();
-    let expires = now + chrono::Duration::minutes(5);
+    let now = Timestamp::now();
+    let expires = now + apex_edge_clock::Duration::minutes(5);
 
     let pairing_id = create_device_pairing_code(&pool, store_id, "code-hash", "admin", expires, 3)
         .await
@@ -720,8 +726,8 @@ async fn auth_storage_pairing_device_and_session_roundtrip() {
         "associate-1",
         store_id,
         device_id,
-        now + chrono::Duration::minutes(5),
-        now + chrono::Duration::hours(8),
+        now + apex_edge_clock::Duration::minutes(5),
+        now + apex_edge_clock::Duration::hours(8),
     )
     .await
     .expect("create session");
@@ -753,8 +759,8 @@ async fn coupon_definition_upsert_and_lookup_by_code() {
         promo_id: Uuid::new_v4(),
         max_redemptions_total: Some(100),
         max_redemptions_per_customer: Some(2),
-        valid_from: Utc::now() - chrono::Duration::minutes(5),
-        valid_until: Some(Utc::now() + chrono::Duration::minutes(5)),
+        valid_from: Timestamp::now() - apex_edge_clock::Duration::minutes(5),
+        valid_until: Some(Timestamp::now() + apex_edge_clock::Duration::minutes(5)),
         version: 1,
     };
 

@@ -9,9 +9,9 @@
 //! Items with no `inventory_state` row are *untracked* (no stock constraint), matching
 //! the legacy behaviour where `catalog_items.available_qty = NULL` never blocks a sale.
 
+use apex_edge_clock::Timestamp;
 use apex_edge_contracts::InventoryLevel;
 use apex_edge_domain::availability::InventoryLedgerState;
-use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
@@ -35,8 +35,8 @@ pub struct InventoryStateRow {
     pub reserved_qty: i64,
     pub sold_since_sync_qty: i64,
     pub local_adjust_qty: i64,
-    pub baseline_as_of: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub baseline_as_of: Timestamp,
+    pub updated_at: Timestamp,
 }
 
 impl InventoryStateRow {
@@ -73,7 +73,7 @@ pub struct ReserveInput {
     pub line_id: Uuid,
     pub item_id: Uuid,
     pub qty: i64,
-    pub expires_at: Option<DateTime<Utc>>,
+    pub expires_at: Option<Timestamp>,
 }
 
 type StateTuple = (String, String, i64, i64, i64, i64, String, String);
@@ -96,12 +96,8 @@ fn map_state_row(row: StateTuple) -> InventoryStateRow {
         reserved_qty,
         sold_since_sync_qty,
         local_adjust_qty,
-        baseline_as_of: DateTime::parse_from_rfc3339(&baseline_as_of)
-            .map(|d| d.with_timezone(&Utc))
-            .unwrap_or_else(|_| Utc::now()),
-        updated_at: DateTime::parse_from_rfc3339(&updated_at)
-            .map(|d| d.with_timezone(&Utc))
-            .unwrap_or_else(|_| Utc::now()),
+        baseline_as_of: Timestamp::parse(&baseline_as_of).unwrap_or_else(|_| Timestamp::now()),
+        updated_at: Timestamp::parse(&updated_at).unwrap_or_else(|_| Timestamp::now()),
     }
 }
 
@@ -130,7 +126,7 @@ pub async fn seed_inventory_from_catalog(
     pool: &SqlitePool,
     store_id: Uuid,
 ) -> Result<u64, PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let res = sqlx::query(
         "INSERT INTO inventory_state \
          (store_id, item_id, hq_baseline_qty, reserved_qty, sold_since_sync_qty, local_adjust_qty, baseline_as_of, updated_at) \
@@ -158,7 +154,7 @@ pub async fn ensure_inventory_state(
     item_id: Uuid,
     baseline_qty: i64,
 ) -> Result<bool, PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let res = sqlx::query(
         "INSERT OR IGNORE INTO inventory_state \
          (store_id, item_id, hq_baseline_qty, reserved_qty, sold_since_sync_qty, local_adjust_qty, baseline_as_of, updated_at) \
@@ -239,7 +235,7 @@ pub async fn try_reserve(
         return Ok(ReserveOutcome::Untracked);
     }
 
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let updated = sqlx::query(
         "UPDATE inventory_state SET reserved_qty = reserved_qty + ?, updated_at = ? \
          WHERE store_id = ? AND item_id = ? \
@@ -297,7 +293,7 @@ pub async fn release_line_reservation(
     line_id: Uuid,
 ) -> Result<i64, PoolError> {
     let mut tx = pool.begin().await?;
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let rows = sqlx::query_as::<_, (String, i64)>(
         "SELECT item_id, qty FROM stock_reservations \
          WHERE store_id = ? AND line_id = ? AND state = 'active'",
@@ -341,7 +337,7 @@ pub async fn release_cart_reservations(
     cart_id: Uuid,
 ) -> Result<i64, PoolError> {
     let mut tx = pool.begin().await?;
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let rows = sqlx::query_as::<_, (String, i64)>(
         "SELECT item_id, qty FROM stock_reservations \
          WHERE store_id = ? AND cart_id = ? AND state = 'active'",
@@ -385,7 +381,7 @@ pub async fn commit_cart_sale(
     cart_id: Uuid,
 ) -> Result<i64, PoolError> {
     let mut tx = pool.begin().await?;
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let rows = sqlx::query_as::<_, (String, i64)>(
         "SELECT item_id, qty FROM stock_reservations \
          WHERE store_id = ? AND cart_id = ? AND state = 'active'",
@@ -431,7 +427,7 @@ pub async fn apply_local_delta(
     item_id: Uuid,
     delta: i64,
 ) -> Result<Option<i64>, PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let updated = sqlx::query(
         "UPDATE inventory_state SET local_adjust_qty = local_adjust_qty + ?, updated_at = ? \
          WHERE store_id = ? AND item_id = ?",
@@ -461,10 +457,10 @@ pub async fn rebase_baseline(
     store_id: Uuid,
     item_id: Uuid,
     new_baseline_qty: i64,
-    reflected_through: DateTime<Utc>,
+    reflected_through: Timestamp,
 ) -> Result<(), PoolError> {
     let mut tx = pool.begin().await?;
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let cutoff = reflected_through.to_rfc3339();
 
     let unreflected_sold = sqlx::query_as::<_, (i64,)>(
@@ -530,7 +526,7 @@ pub async fn reconcile_inventory_levels(
     // Refresh the synced snapshot (available_qty / is_available / image_urls).
     crate::catalog::replace_inventory_levels(pool, store_id, levels).await?;
 
-    let epoch = DateTime::<Utc>::from_timestamp(0, 0).unwrap_or_else(Utc::now);
+    let epoch = Timestamp::UNIX_EPOCH;
     let mut summary = ReconcileSummary::default();
     for level in levels {
         let prev = get_inventory_state(pool, store_id, level.item_id).await?;
@@ -560,7 +556,7 @@ pub async fn reconcile_inventory_levels(
 /// Returns the number of reservations expired. Used by the TTL sweeper.
 pub async fn expire_stale_reservations(
     pool: &SqlitePool,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<u64, PoolError> {
     let mut tx = pool.begin().await?;
     let now_str = now.to_rfc3339();
@@ -764,7 +760,7 @@ mod tests {
         commit_cart_sale(&pool, store_id, cart_sold).await.unwrap();
 
         // Rebase with a cutoff in the past → the committed sale is "unreflected".
-        let cutoff = Utc::now() - chrono::Duration::hours(1);
+        let cutoff = Timestamp::now() - apex_edge_clock::Duration::hours(1);
         rebase_baseline(&pool, store_id, item_id, 8, cutoff)
             .await
             .unwrap();
@@ -910,7 +906,7 @@ mod tests {
         let (pool, store_id, item_id) = pool_with_item(Some(5)).await;
         seed_inventory_from_catalog(&pool, store_id).await.unwrap();
         let mut input = reserve_input(store_id, item_id, 3);
-        input.expires_at = Some(Utc::now() - chrono::Duration::minutes(1));
+        input.expires_at = Some(Timestamp::now() - apex_edge_clock::Duration::minutes(1));
         try_reserve(&pool, input).await.unwrap();
         assert_eq!(
             get_inventory_state(&pool, store_id, item_id)
@@ -920,7 +916,9 @@ mod tests {
                 .available_to_sell(),
             2
         );
-        let expired = expire_stale_reservations(&pool, Utc::now()).await.unwrap();
+        let expired = expire_stale_reservations(&pool, Timestamp::now())
+            .await
+            .unwrap();
         assert_eq!(expired, 1);
         assert_eq!(
             get_inventory_state(&pool, store_id, item_id)

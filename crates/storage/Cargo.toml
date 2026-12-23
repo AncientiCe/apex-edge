@@ -13,7 +13,7 @@ tokio = { version = "1", features = ["sync", "fs"] }
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite"] }
 thiserror = "1.0"
 uuid = { version = "1.0", features = ["v4", "serde"] }
-chrono = { version = "0.4", features = ["serde"] }
+apex-edge-clock = { path = "../clock" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 sha2 = "0.10"

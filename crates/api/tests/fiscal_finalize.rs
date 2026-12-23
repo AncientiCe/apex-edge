@@ -239,7 +239,7 @@ impl FiscalProvider for TemporarilyDownTse {
             fiscal_id: Some("tse_later".into()),
             signature: Some("sig_later".into()),
             qr_payload: Some(format!("V0;{}", transaction.transaction_id)),
-            signed_at: chrono::Utc::now(),
+            signed_at: apex_edge_clock::Timestamp::now(),
         })
     }
 }

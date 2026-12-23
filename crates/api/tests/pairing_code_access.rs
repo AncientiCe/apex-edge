@@ -8,12 +8,12 @@
 use std::net::SocketAddr;
 
 use apex_edge_api::{create_pairing_code, AppState, AuthSettings};
+use apex_edge_clock::Timestamp;
 use apex_edge_contracts::AuthCreatePairingCodeRequest;
 use apex_edge_storage::{create_sqlite_pool, run_migrations};
 use axum::extract::{ConnectInfo, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::Json;
-use chrono::Utc;
 use jsonwebtoken::{encode, EncodingKey, Header};
 use serde::Serialize;
 use uuid::Uuid;
@@ -48,7 +48,7 @@ async fn api_token(app: &AppState, scopes: &[&str]) -> HeaderMap {
         .bind(id.to_string())
         .bind("ops")
         .bind(serde_json::to_string(&scopes).unwrap())
-        .bind(Utc::now().to_rfc3339())
+        .bind(Timestamp::now().to_rfc3339())
         .execute(&app.pool)
         .await
         .unwrap();
@@ -58,7 +58,7 @@ async fn api_token(app: &AppState, scopes: &[&str]) -> HeaderMap {
             sub: id.to_string(),
             name: "ops".into(),
             scopes,
-            exp: (Utc::now().timestamp() + 3600) as usize,
+            exp: (Timestamp::now().unix_seconds() + 3600) as usize,
         },
         &EncodingKey::from_secret(SECRET.as_bytes()),
     )

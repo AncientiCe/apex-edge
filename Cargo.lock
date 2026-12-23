@@ -30,15 +30,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "683d7910e743518b0e34f1186f92494becacb047c7b6bf616c96772180fef923"
 
 [[package]]
-name = "android_system_properties"
-version = "0.1.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "819e7219dbd41043ac279b19830f2efc897156490d7fd6ea916720117ee66311"
-dependencies = [
- "libc",
-]
-
-[[package]]
 name = "anyhow"
 version = "1.0.104"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -50,6 +41,7 @@ version = "2.2.1"
 dependencies = [
  "apex-edge-adapters-fiscal",
  "apex-edge-api",
+ "apex-edge-clock",
  "apex-edge-contracts",
  "apex-edge-metrics",
  "apex-edge-outbox",
@@ -57,7 +49,6 @@ dependencies = [
  "apex-edge-sync",
  "axum",
  "axum-server",
- "chrono",
  "jsonwebtoken",
  "metrics",
  "reqwest",
@@ -78,9 +69,9 @@ dependencies = [
 name = "apex-edge-adapters-fiscal"
 version = "0.2.0"
 dependencies = [
+ "apex-edge-clock",
  "async-trait",
  "axum",
- "chrono",
  "reqwest",
  "serde",
  "serde_json",
@@ -120,6 +111,7 @@ dependencies = [
  "apex-edge-adapters-fiscal",
  "apex-edge-adapters-hardware",
  "apex-edge-adapters-payment",
+ "apex-edge-clock",
  "apex-edge-contracts",
  "apex-edge-domain",
  "apex-edge-giftcards",
@@ -130,7 +122,6 @@ dependencies = [
  "async-trait",
  "axum",
  "base64",
- "chrono",
  "futures-util",
  "hex",
  "jsonwebtoken",
@@ -148,6 +139,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "apex-edge-clock"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "time",
+]
+
+[[package]]
 name = "apex-edge-conformance"
 version = "0.1.0"
 dependencies = [
@@ -161,7 +161,7 @@ dependencies = [
 name = "apex-edge-contracts"
 version = "0.3.0"
 dependencies = [
- "chrono",
+ "apex-edge-clock",
  "md5",
  "serde",
  "serde_json",
@@ -172,8 +172,8 @@ dependencies = [
 name = "apex-edge-domain"
 version = "0.3.0"
 dependencies = [
+ "apex-edge-clock",
  "apex-edge-contracts",
- "chrono",
  "serde",
  "serde_json",
  "thiserror 1.0.69",
@@ -208,11 +208,11 @@ dependencies = [
 name = "apex-edge-outbox"
 version = "0.3.0"
 dependencies = [
+ "apex-edge-clock",
  "apex-edge-contracts",
  "apex-edge-metrics",
  "apex-edge-storage",
  "axum",
- "chrono",
  "hex",
  "hmac",
  "metrics",
@@ -231,10 +231,10 @@ dependencies = [
 name = "apex-edge-printing"
 version = "0.3.0"
 dependencies = [
+ "apex-edge-clock",
  "apex-edge-contracts",
  "apex-edge-storage",
  "base64",
- "chrono",
  "metrics",
  "serde",
  "serde_json",
@@ -248,11 +248,11 @@ dependencies = [
 name = "apex-edge-storage"
 version = "0.3.0"
 dependencies = [
+ "apex-edge-clock",
  "apex-edge-contracts",
  "apex-edge-domain",
  "apex-edge-giftcards",
  "apex-edge-metrics",
- "chrono",
  "hex",
  "hmac",
  "metrics",
@@ -271,12 +271,12 @@ dependencies = [
 name = "apex-edge-sync"
 version = "0.3.0"
 dependencies = [
+ "apex-edge-clock",
  "apex-edge-contracts",
  "apex-edge-metrics",
  "apex-edge-storage",
  "axum",
  "base64",
- "chrono",
  "metrics",
  "reqwest",
  "serde",
@@ -531,20 +531,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "chrono"
-version = "0.4.46"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5431821880927e54cba8ee9780c01a498b96e7ae3e8fc9916bdd85c073c1e8cb"
-dependencies = [
- "iana-time-zone",
- "js-sys",
- "num-traits",
- "serde",
- "wasm-bindgen",
- "windows-link",
-]
-
-[[package]]
 name = "cmake"
 version = "0.1.58"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -666,9 +652,6 @@ name = "deranged"
 version = "0.5.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7cd812cc2bc1d69d4764bd80df88b4317eaef9e773c75226407d9bc0876b211c"
-dependencies = [
- "powerfmt",
-]
 
 [[package]]
 name = "digest"
@@ -745,7 +728,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -762,10 +745,10 @@ dependencies = [
 name = "example-sync-source"
 version = "0.3.0"
 dependencies = [
+ "apex-edge-clock",
  "apex-edge-contracts",
  "axum",
  "base64",
- "chrono",
  "rusqlite",
  "serde",
  "serde_json",
@@ -777,10 +760,10 @@ dependencies = [
 name = "fake-hq"
 version = "0.1.0"
 dependencies = [
+ "apex-edge-clock",
  "apex-edge-contracts",
  "axum",
  "base64",
- "chrono",
  "metrics",
  "metrics-exporter-prometheus",
  "rusqlite",
@@ -1257,30 +1240,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "iana-time-zone"
-version = "0.1.65"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e31bc9ad994ba00e440a8aa5c9ef0ec67d5cb5e5cb0cc7f8b744a35b389cc470"
-dependencies = [
- "android_system_properties",
- "core-foundation-sys",
- "iana-time-zone-haiku",
- "js-sys",
- "log",
- "wasm-bindgen",
- "windows-core",
-]
-
-[[package]]
-name = "iana-time-zone-haiku"
-version = "0.1.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f31827a206f56af32e590ba56d5d2d085f558508192593743f16b2306495269f"
-dependencies = [
- "cc",
-]
-
-[[package]]
 name = "icu_collections"
 version = "2.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1647,9 +1606,9 @@ dependencies = [
 
 [[package]]
 name = "num-conv"
-version = "0.2.0"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf97ec579c3c42f953ef76dbf8d55ac91fb219dde70e49aa4a6b7d74e9919050"
+checksum = "521739c6d2bac4aa25192232afe6841231376b2b26d4d9fae5ecf8ca5772e441"
 
 [[package]]
 name = "num-integer"
@@ -1927,7 +1886,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2157,7 +2116,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f172c4812a19b26d1c23cdb0070e69db335503dfa378b910eb857386e5b8beba"
 dependencies = [
  "bitflags",
- "chrono",
  "fallible-iterator",
  "fallible-streaming-iterator",
  "hashlink 0.12.3",
@@ -2182,7 +2140,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2694,7 +2652,7 @@ dependencies = [
  "getrandom 0.4.2",
  "once_cell",
  "rustix",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2748,12 +2706,11 @@ dependencies = [
 
 [[package]]
 name = "time"
-version = "0.3.47"
+version = "0.3.55"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "743bd48c283afc0388f9b8827b976905fb217ad9e647fae3a379a9283c4def2c"
+checksum = "cdb87b95ec50ddfa440816d227a17b2ccbdda963a316a727fda0fc4334f7d134"
 dependencies = [
  "deranged",
- "itoa",
  "num-conv",
  "powerfmt",
  "serde_core",
@@ -2763,15 +2720,15 @@ dependencies = [
 
 [[package]]
 name = "time-core"
-version = "0.1.8"
+version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7694e1cfe791f8d31026952abf09c69ca6f6fa4e1a1229e18988f06a04a12dca"
+checksum = "9e1c906769ad99c88eaa54e728060edef082f8e358ff32030cb7c7d315e81109"
 
 [[package]]
 name = "time-macros"
-version = "0.2.27"
+version = "0.2.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2e70e4c5a0e0a8a4823ad65dfe1a6930e4f4d756dcd9dd7939022b5e8c501215"
+checksum = "7e689342a48d2ea927c87ea50cabf8594854bf940e9310208848d680d668ed85"
 dependencies = [
  "num-conv",
  "time-core",
@@ -3136,8 +3093,8 @@ name = "virtual-printer"
 version = "0.1.0"
 dependencies = [
  "apex-edge-adapters-hardware",
+ "apex-edge-clock",
  "axum",
- "chrono",
  "metrics",
  "metrics-exporter-prometheus",
  "serde",
@@ -3346,41 +3303,6 @@ name = "winapi-x86_64-pc-windows-gnu"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "712e227841d057c1ee1cd2fb22fa7e5a5461ae8e48fa2ca79ec42cfc1931183f"
-
-[[package]]
-name = "windows-core"
-version = "0.62.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b8e83a14d34d0623b51dce9581199302a221863196a1dde71a7663a4c2be9deb"
-dependencies = [
- "windows-implement",
- "windows-interface",
- "windows-link",
- "windows-result",
- "windows-strings",
-]
-
-[[package]]
-name = "windows-implement"
-version = "0.60.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "053e2e040ab57b9dc951b72c264860db7eb3b0200ba345b4e4c3b14f67855ddf"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.117",
-]
-
-[[package]]
-name = "windows-interface"
-version = "0.59.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3f316c4a2570ba26bbec722032c4099d8c8bc095efccdc15688708623367e358"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.117",
-]
 
 [[package]]
 name = "windows-link"

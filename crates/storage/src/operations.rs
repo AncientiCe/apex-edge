@@ -1,7 +1,7 @@
 //! Suspended sale and time-clock persistence.
 
+use apex_edge_clock::Timestamp;
 use apex_edge_contracts::{ParkedCartSummary, TimeClockEntry};
-use chrono::{DateTime, Utc};
 use serde_json::Value;
 use sqlx::{Row, SqlitePool};
 use uuid::Uuid;
@@ -18,10 +18,8 @@ pub struct ParkCartInput<'a> {
     pub line_count: usize,
 }
 
-fn parse_datetime(value: &str) -> DateTime<Utc> {
-    DateTime::parse_from_rfc3339(value)
-        .map(|dt| dt.with_timezone(&Utc))
-        .unwrap_or_else(|_| Utc::now())
+fn parse_datetime(value: &str) -> Timestamp {
+    Timestamp::parse(value).unwrap_or_else(|_| Timestamp::now())
 }
 
 pub async fn park_cart(
@@ -29,7 +27,7 @@ pub async fn park_cart(
     input: ParkCartInput<'_>,
 ) -> Result<ParkedCartSummary, PoolError> {
     let id = Uuid::new_v4();
-    let now = Utc::now();
+    let now = Timestamp::now();
     sqlx::query(
         "INSERT INTO parked_carts (id, cart_id, store_id, register_id, note, cart_data, total_cents, line_count, parked_at) \
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -103,7 +101,7 @@ pub async fn claim_parked_cart(
     parked_cart_id: Uuid,
     claiming_register_id: Uuid,
 ) -> Result<ClaimOutcome, PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let updated = sqlx::query(
         "UPDATE parked_carts SET recalled_at = ?, recalled_by_register_id = ? \
          WHERE id = ? AND recalled_at IS NULL",
@@ -146,7 +144,7 @@ pub async fn clock_in(
     associate_id: &str,
 ) -> Result<Option<TimeClockEntry>, PoolError> {
     let id = Uuid::new_v4();
-    let now = Utc::now();
+    let now = Timestamp::now();
     // One statement, so two registers clocking the same associate in at once cannot both
     // see "no open entry" and both insert. `None` means the associate is already clocked in.
     let inserted = sqlx::query(
@@ -193,7 +191,7 @@ pub async fn clock_out(
     else {
         return Ok(None);
     };
-    let clocked_out_at = Utc::now();
+    let clocked_out_at = Timestamp::now();
     let id: String = row.try_get("id")?;
     sqlx::query("UPDATE time_clock_entries SET clocked_out_at = ? WHERE id = ?")
         .bind(clocked_out_at.to_rfc3339())

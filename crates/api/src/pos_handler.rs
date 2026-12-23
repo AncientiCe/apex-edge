@@ -54,8 +54,9 @@ fn reservation_ttl_seconds() -> i64 {
     })
 }
 
-fn reservation_expiry() -> chrono::DateTime<chrono::Utc> {
-    chrono::Utc::now() + chrono::Duration::seconds(reservation_ttl_seconds())
+fn reservation_expiry() -> apex_edge_clock::Timestamp {
+    apex_edge_clock::Timestamp::now()
+        + apex_edge_clock::Duration::seconds(reservation_ttl_seconds())
 }
 
 fn finalize_timing_enabled() -> bool {
@@ -759,7 +760,7 @@ fn apply_coupon_discounts(cart: &mut Cart, promos: &[Promotion]) {
         }) else {
             continue;
         };
-        let now = chrono::Utc::now();
+        let now = apex_edge_clock::Timestamp::now();
         if now < promo.valid_from || promo.valid_until.map(|u| now > u).unwrap_or(false) {
             continue;
         }

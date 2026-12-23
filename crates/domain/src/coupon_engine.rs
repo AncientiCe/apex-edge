@@ -1,7 +1,7 @@
 //! Coupon engine: eligibility, redemption limits, single-use (anti-replay).
 
+use apex_edge_clock::Timestamp;
 use apex_edge_contracts::CouponDefinition;
-use chrono::Utc;
 use uuid::Uuid;
 
 /// Coupon eligibility result.
@@ -25,7 +25,7 @@ pub fn check_eligibility(
     promo_discount_cents: u64,
 ) -> CouponEligibility {
     let basket_net_cents = basket_subtotal_cents.saturating_sub(promo_discount_cents);
-    let now = Utc::now();
+    let now = Timestamp::now();
     if now < def.valid_from {
         return CouponEligibility {
             valid: false,

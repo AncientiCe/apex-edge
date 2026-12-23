@@ -1,7 +1,7 @@
+use apex_edge_clock::Timestamp;
 use apex_edge_contracts::{
     build_submission_envelope, ContractVersion, HqOrderLine, HqOrderPayload, HqPayment,
 };
-use chrono::Utc;
 use uuid::Uuid;
 
 #[test]
@@ -15,7 +15,7 @@ fn hq_submission_checksum_is_deterministic_for_same_inputs() {
     let payload = HqOrderPayload {
         order_id: Uuid::new_v4(),
         cart_id: Uuid::new_v4(),
-        created_at: Utc::now(),
+        created_at: Timestamp::now(),
         lines: vec![HqOrderLine {
             line_id: Uuid::new_v4(),
             item_id: Uuid::new_v4(),

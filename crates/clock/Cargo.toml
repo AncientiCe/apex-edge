@@ -1,0 +1,12 @@
+[package]
+name = "apex-edge-clock"
+version = "0.1.0"
+edition = "2021"
+description = "UTC timestamps and the two text formats ApexEdge stores and sends"
+
+[dependencies]
+serde = "1.0"
+time = { version = "0.3", default-features = false, features = ["std", "parsing"] }
+
+[dev-dependencies]
+serde_json = "1.0"

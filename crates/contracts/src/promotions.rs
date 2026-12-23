@@ -1,6 +1,6 @@
 //! Promotions contract (HQ -> ApexEdge sync).
 
-use chrono::{DateTime, Utc};
+use apex_edge_clock::Timestamp;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -11,8 +11,8 @@ pub struct Promotion {
     pub name: String,
     pub promo_type: PromotionType,
     pub priority: u32,
-    pub valid_from: DateTime<Utc>,
-    pub valid_until: Option<DateTime<Utc>>,
+    pub valid_from: Timestamp,
+    pub valid_until: Option<Timestamp>,
     pub conditions: Vec<PromoCondition>,
     pub actions: Vec<PromoAction>,
     pub version: u64,

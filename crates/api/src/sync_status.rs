@@ -1,8 +1,8 @@
 //! Sync status endpoint: last sync, run state, per-entity progress.
 
+use apex_edge_clock::Timestamp;
 use axum::extract::State;
 use axum::Json;
-use chrono::{DateTime, Utc};
 use serde::Serialize;
 
 use crate::pos::AppState;
@@ -14,7 +14,7 @@ use apex_edge_storage::{
 
 #[derive(Serialize)]
 pub struct SyncStatusResponse {
-    pub last_sync_at: Option<DateTime<Utc>>,
+    pub last_sync_at: Option<Timestamp>,
     pub is_syncing: bool,
     /// Seconds since the last *successful* sync; `null` when none has ever succeeded.
     pub sync_staleness_seconds: Option<i64>,
@@ -38,7 +38,7 @@ pub struct EntitySyncStatusDto {
     pub current: u64,
     pub total: Option<u64>,
     pub percent: Option<f64>,
-    pub last_synced_at: Option<DateTime<Utc>>,
+    pub last_synced_at: Option<Timestamp>,
     pub status: String,
 }
 
@@ -60,7 +60,7 @@ pub async fn sync_status(
     let last_success = get_last_successful_sync_at(&state.pool)
         .await
         .map_err(|_| axum::http::StatusCode::INTERNAL_SERVER_ERROR)?;
-    let freshness = assess_freshness(last_success, Utc::now(), degraded_threshold_seconds());
+    let freshness = assess_freshness(last_success, Timestamp::now(), degraded_threshold_seconds());
     metrics::gauge!(SYNC_STALENESS_SECONDS).set(freshness.staleness_seconds.unwrap_or(0) as f64);
     metrics::gauge!(EDGE_DEGRADED_MODE).set(if freshness.degraded { 1.0 } else { 0.0 });
 

@@ -5,7 +5,7 @@
 //! oversell-guard pattern used by the gift card and inventory ledger stores, so concurrent
 //! redemptions against the same customer account can never drive the balance negative.
 
-use chrono::{DateTime, Utc};
+use apex_edge_clock::Timestamp;
 use sqlx::sqlite::SqliteRow;
 use sqlx::{Row, SqlitePool};
 use uuid::Uuid;
@@ -16,7 +16,7 @@ use crate::pool::PoolError;
 pub struct LoyaltyAccountRecord {
     pub customer_id: Uuid,
     pub points: u64,
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
 }
 
 fn row_to_record(row: SqliteRow) -> Result<LoyaltyAccountRecord, PoolError> {
@@ -26,9 +26,7 @@ fn row_to_record(row: SqliteRow) -> Result<LoyaltyAccountRecord, PoolError> {
     Ok(LoyaltyAccountRecord {
         customer_id: Uuid::parse_str(&customer_id).unwrap_or_default(),
         points: points.max(0) as u64,
-        updated_at: DateTime::parse_from_rfc3339(&updated_at)
-            .map(|d| d.with_timezone(&Utc))
-            .unwrap_or_else(|_| Utc::now()),
+        updated_at: Timestamp::parse(&updated_at).unwrap_or_else(|_| Timestamp::now()),
     })
 }
 
@@ -51,7 +49,7 @@ pub async fn earn_loyalty_points(
     customer_id: Uuid,
     points: u64,
 ) -> Result<LoyaltyAccountRecord, PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     sqlx::query(
         "INSERT INTO loyalty_accounts (customer_id, points, updated_at) VALUES (?, ?, ?) \
          ON CONFLICT(customer_id) DO UPDATE SET points = points + excluded.points, updated_at = excluded.updated_at",
@@ -66,7 +64,7 @@ pub async fn earn_loyalty_points(
         .unwrap_or(LoyaltyAccountRecord {
             customer_id,
             points,
-            updated_at: Utc::now(),
+            updated_at: Timestamp::now(),
         }))
 }
 
@@ -88,7 +86,7 @@ pub async fn redeem_loyalty_points(
     if points == 0 {
         return Ok((RedeemPointsOutcome::InvalidAmount, None));
     }
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let res = sqlx::query(
         "UPDATE loyalty_accounts SET points = points - ?, updated_at = ? \
          WHERE customer_id = ? AND points >= ?",

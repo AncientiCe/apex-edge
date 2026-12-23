@@ -1,9 +1,9 @@
 //! Durable store/register identity for this hub process.
 
+use apex_edge_clock::Timestamp;
 use apex_edge_metrics::{
     DB_OPERATIONS_TOTAL, DB_OPERATION_DURATION_SECONDS, DB_OUTCOME_ERROR, DB_OUTCOME_SUCCESS,
 };
-use chrono::Utc;
 use sqlx::SqlitePool;
 use std::time::Instant;
 use uuid::Uuid;
@@ -41,7 +41,7 @@ async fn load_identity(pool: &SqlitePool) -> Result<Option<HubIdentity>, PoolErr
 async fn persist_identity(pool: &SqlitePool, identity: HubIdentity) -> Result<(), PoolError> {
     const OP: &str = "persist_hub_identity";
     let start = Instant::now();
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let result = sqlx::query(
         "INSERT INTO hub_identity (id, store_id, register_id, created_at, updated_at)
          VALUES (1, ?, ?, ?, ?)

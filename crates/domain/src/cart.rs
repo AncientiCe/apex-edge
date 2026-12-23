@@ -1,10 +1,10 @@
 //! Cart aggregate and state machine: Open -> Itemized -> Discounted -> Tendering -> Paid -> Finalized.
 
+use apex_edge_clock::Timestamp;
 use apex_edge_contracts::{
     AddPaymentInput, AppliedCouponInfo, AppliedPromoInfo, CartLine, CartState, CartStateKind,
     ManualDiscountInfo, PaymentEntryMethod,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -24,8 +24,8 @@ pub struct Cart {
     pub applied_coupons: Vec<AppliedCouponRecord>,
     pub manual_discounts: Vec<ManualDiscountInfo>,
     pub payments: Vec<PaymentRecord>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
 }
 
 /// Input for adding a line item to a cart (avoids too many arguments on add_line_item).
@@ -96,7 +96,7 @@ pub struct PaymentRecord {
 
 impl Cart {
     pub fn new(id: Uuid, store_id: Uuid, register_id: Uuid) -> Self {
-        let now = Utc::now();
+        let now = Timestamp::now();
         Self {
             id,
             store_id,
@@ -115,7 +115,7 @@ impl Cart {
 
     pub fn set_customer(&mut self, customer_id: Uuid) {
         self.customer_id = Some(customer_id);
-        self.updated_at = Utc::now();
+        self.updated_at = Timestamp::now();
     }
 
     /// Add a line item (caller must run pricing pipeline and apply_pricing afterward).
@@ -135,7 +135,7 @@ impl Cart {
             tax_cents: 0,
             tax_inclusive: false,
         });
-        self.updated_at = Utc::now();
+        self.updated_at = Timestamp::now();
         self.state = if self.lines.is_empty() {
             CartStateKind::Open
         } else {
@@ -216,7 +216,7 @@ impl Cart {
                 line.tax_inclusive = result.tax_inclusive;
             }
         }
-        self.updated_at = Utc::now();
+        self.updated_at = Timestamp::now();
         self.state = if self.lines.is_empty() {
             CartStateKind::Open
         } else {
@@ -234,7 +234,7 @@ impl Cart {
             .position(|l| l.line_id == line_id)
             .ok_or(DomainError::LineNotFound(line_id))?;
         self.lines.remove(pos);
-        self.updated_at = Utc::now();
+        self.updated_at = Timestamp::now();
         self.state = if self.lines.is_empty() {
             CartStateKind::Open
         } else {
@@ -245,12 +245,12 @@ impl Cart {
 
     pub fn set_discounted(&mut self) {
         self.state = CartStateKind::Discounted;
-        self.updated_at = Utc::now();
+        self.updated_at = Timestamp::now();
     }
 
     pub fn set_tendering(&mut self) {
         self.state = CartStateKind::Tendering;
-        self.updated_at = Utc::now();
+        self.updated_at = Timestamp::now();
     }
 
     pub fn add_payment(&mut self, input: AddPaymentInput) -> Result<(), DomainError> {
@@ -268,7 +268,7 @@ impl Cart {
             provider_payment_id: input.provider_payment_id,
             entry_method: input.entry_method,
         });
-        self.updated_at = Utc::now();
+        self.updated_at = Timestamp::now();
         let tendered = self.tendered_cents();
         let total = self.total_cents();
         if tendered >= total {
@@ -279,12 +279,12 @@ impl Cart {
 
     pub fn set_finalized(&mut self) {
         self.state = CartStateKind::Finalized;
-        self.updated_at = Utc::now();
+        self.updated_at = Timestamp::now();
     }
 
     pub fn set_voided(&mut self) {
         self.state = CartStateKind::Voided;
-        self.updated_at = Utc::now();
+        self.updated_at = Timestamp::now();
     }
 
     pub fn to_cart_state(&self) -> CartState {

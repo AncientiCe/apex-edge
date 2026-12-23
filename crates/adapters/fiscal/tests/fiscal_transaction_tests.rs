@@ -10,7 +10,7 @@ use apex_edge_adapters_fiscal::{
     CashPoint, DeTseFiscalProvider, FiscalError, FiscalLine, FiscalProvider, FiscalTender,
     FiscalTenderType, FiscalTransaction, FiscalTransactionKind, NoOpFiscalProvider, OfflinePolicy,
 };
-use chrono::{TimeZone, Utc};
+use apex_edge_clock::Timestamp;
 use uuid::Uuid;
 
 /// A 19% standard-rate line: 10.00 net, 1.90 tax, 11.90 gross.
@@ -80,7 +80,7 @@ fn sale(lines: Vec<FiscalLine>) -> FiscalTransaction {
         kind: FiscalTransactionKind::Sale,
         reference_transaction_id: None,
         cash_point: cash_point(),
-        occurred_at: Utc.with_ymd_and_hms(2026, 3, 4, 10, 30, 0).unwrap(),
+        occurred_at: Timestamp::utc(2026, 3, 4, 10, 30, 0),
         currency: "EUR".into(),
         lines,
         tenders: vec![cash_tender(gross_cents)],
@@ -220,7 +220,7 @@ fn a_refund_mirrors_the_sale_with_negative_amounts() {
         kind: FiscalTransactionKind::Refund,
         reference_transaction_id: Some(original_order),
         cash_point: cash_point(),
-        occurred_at: Utc.with_ymd_and_hms(2026, 3, 5, 9, 0, 0).unwrap(),
+        occurred_at: Timestamp::utc(2026, 3, 5, 9, 0, 0),
         currency: "EUR".into(),
         net_cents: line.net_cents,
         tax_cents: line.tax_cents,
@@ -246,7 +246,7 @@ fn a_blind_refund_without_an_original_receipt_is_still_valid() {
         kind: FiscalTransactionKind::Refund,
         reference_transaction_id: None,
         cash_point: cash_point(),
-        occurred_at: Utc.with_ymd_and_hms(2026, 3, 5, 9, 0, 0).unwrap(),
+        occurred_at: Timestamp::utc(2026, 3, 5, 9, 0, 0),
         currency: "EUR".into(),
         net_cents: line.net_cents,
         tax_cents: line.tax_cents,
@@ -366,7 +366,7 @@ async fn the_de_tse_provider_also_signs_refunds() {
         kind: FiscalTransactionKind::Refund,
         reference_transaction_id: Some(Uuid::new_v4()),
         cash_point: cash_point(),
-        occurred_at: Utc.with_ymd_and_hms(2026, 3, 5, 9, 0, 0).unwrap(),
+        occurred_at: Timestamp::utc(2026, 3, 5, 9, 0, 0),
         currency: "EUR".into(),
         net_cents: line.net_cents,
         tax_cents: line.tax_cents,

@@ -11,6 +11,7 @@
 //! - `VoidReturn` aborts before finalize.
 
 use apex_edge_adapters_payment::RefundRequest;
+use apex_edge_clock::Timestamp;
 use apex_edge_contracts::{
     build_return_submission_envelope, ContractVersion, FinalizeReturnPayload, HqRefund,
     HqReturnLine, HqReturnPayload, PosError, PosResponseEnvelope, RefundTenderPayload,
@@ -26,7 +27,6 @@ use apex_edge_storage::{
     list_refunds, list_return_lines, prepare_refund, record, update_return_totals, void_return_row,
     ApprovalState, NewReturn, RefundRow, ReturnLineRow,
 };
-use chrono::Utc;
 use std::time::Instant;
 use uuid::Uuid;
 
@@ -524,7 +524,7 @@ pub async fn finalize_return(
         reason_code: snapshot.reason_code.clone(),
         approval_id: snapshot.approval_id,
         shift_id: snapshot.shift_id,
-        created_at: Utc::now(),
+        created_at: Timestamp::now(),
         lines: snapshot
             .lines
             .iter()

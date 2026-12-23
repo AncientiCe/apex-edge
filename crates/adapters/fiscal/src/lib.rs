@@ -12,8 +12,8 @@ pub mod qr;
 pub use export::{cii_factur_x, dsfinvk_files, ubl_xrechnung, CashPointClosing, En16931Profile};
 pub use fiskaly::{FiskalyConfig, FiskalyMarket, FiskalyProvider};
 
+use apex_edge_clock::Timestamp;
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use uuid::Uuid;
@@ -85,7 +85,7 @@ pub struct FiscalTransaction {
     pub kind: FiscalTransactionKind,
     pub reference_transaction_id: Option<Uuid>,
     pub cash_point: CashPoint,
-    pub occurred_at: DateTime<Utc>,
+    pub occurred_at: Timestamp,
     pub currency: String,
     pub lines: Vec<FiscalLine>,
     pub tenders: Vec<FiscalTender>,
@@ -109,7 +109,7 @@ pub struct FiscalSignature {
     pub fiscal_id: Option<String>,
     pub signature: Option<String>,
     pub qr_payload: Option<String>,
-    pub signed_at: DateTime<Utc>,
+    pub signed_at: Timestamp,
 }
 
 #[derive(Debug, Clone, Error, PartialEq, Eq)]
@@ -249,7 +249,7 @@ impl FiscalProvider for NoOpFiscalProvider {
             fiscal_id: None,
             signature: None,
             qr_payload: None,
-            signed_at: Utc::now(),
+            signed_at: Timestamp::now(),
         })
     }
 }
@@ -299,7 +299,7 @@ impl FiscalProvider for DeTseFiscalProvider {
             fiscal_id: Some(fiscal_id),
             signature: Some(signature),
             qr_payload: Some(qr_payload),
-            signed_at: Utc::now(),
+            signed_at: Timestamp::now(),
         })
     }
 }

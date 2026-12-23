@@ -1,6 +1,6 @@
 //! Returns & Refunds persistence.
 
-use chrono::Utc;
+use apex_edge_clock::Timestamp;
 use serde::{Deserialize, Serialize};
 use sqlx::{Row, SqlitePool};
 use uuid::Uuid;
@@ -59,7 +59,7 @@ pub struct RefundRow {
 }
 
 pub async fn insert_return(pool: &SqlitePool, r: &NewReturn) -> Result<(), PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     sqlx::query(
         "INSERT INTO returns (id, store_id, register_id, shift_id, original_order_id, reason_code, state, approval_id, created_at) \
          VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?)",
@@ -139,7 +139,7 @@ pub async fn finalize_return_row<'e, E>(executor: E, id: Uuid) -> Result<(), Poo
 where
     E: sqlx::Executor<'e, Database = sqlx::Sqlite>,
 {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     sqlx::query("UPDATE returns SET state = 'finalized', finalized_at = ? WHERE id = ?")
         .bind(&now)
         .bind(id.to_string())
@@ -177,7 +177,7 @@ pub async fn void_return_row(pool: &SqlitePool, id: Uuid) -> Result<(), PoolErro
 }
 
 pub async fn insert_return_line(pool: &SqlitePool, line: &ReturnLineRow) -> Result<(), PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     sqlx::query(
         "INSERT INTO return_lines (id, return_id, original_line_id, sku, name, quantity, unit_price_cents, line_total_cents, tax_cents, tax_inclusive, created_at) \
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -234,7 +234,7 @@ pub async fn list_return_lines(
 }
 
 pub async fn insert_refund(pool: &SqlitePool, refund: &RefundRow) -> Result<(), PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     sqlx::query(
         "INSERT INTO refunds (id, return_id, tender_type, amount_cents, external_reference, created_at) \
          VALUES (?, ?, ?, ?, ?, ?)",
@@ -297,7 +297,7 @@ pub async fn prepare_refund(pool: &SqlitePool, refund: &RefundRow) -> Result<boo
         AND ? > 0 AND r.total_cents >= ? + COALESCE((SELECT SUM(f.amount_cents) FROM refunds f WHERE f.return_id = r.id),0) \
         + COALESCE((SELECT SUM(i.amount_cents) FROM refund_intents i WHERE i.return_id=r.id AND NOT EXISTS (SELECT 1 FROM refunds f WHERE f.id=i.id)),0) \
         ON CONFLICT(id) DO NOTHING")
-        .bind(refund.id.to_string()).bind(&refund.tender_type).bind(amount).bind(Utc::now().to_rfc3339())
+        .bind(refund.id.to_string()).bind(&refund.tender_type).bind(amount).bind(Timestamp::now().to_rfc3339())
         .bind(refund.return_id.to_string()).bind(amount).bind(amount).execute(pool).await?;
     let existing: Option<(String, String, i64)> =
         sqlx::query_as("SELECT return_id,tender_type,amount_cents FROM refund_intents WHERE id=?")
@@ -331,7 +331,7 @@ pub async fn complete_refund(pool: &SqlitePool, refund: &RefundRow) -> Result<()
     let mut tx = pool.begin().await?;
     sqlx::query("INSERT INTO refunds (id,return_id,tender_type,amount_cents,external_reference,created_at) VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING")
         .bind(refund.id.to_string()).bind(refund.return_id.to_string()).bind(&refund.tender_type)
-        .bind(refund.amount_cents as i64).bind(&refund.external_reference).bind(Utc::now().to_rfc3339()).execute(&mut *tx).await?;
+        .bind(refund.amount_cents as i64).bind(&refund.external_reference).bind(Timestamp::now().to_rfc3339()).execute(&mut *tx).await?;
     sqlx::query("UPDATE returns SET refunded_cents=(SELECT COALESCE(SUM(amount_cents),0) FROM refunds WHERE return_id=returns.id), \
         state=CASE WHEN (SELECT COALESCE(SUM(amount_cents),0) FROM refunds WHERE return_id=returns.id)>=total_cents THEN 'paid' ELSE 'tendered' END WHERE id=?")
         .bind(refund.return_id.to_string()).execute(&mut *tx).await?;
@@ -420,7 +420,7 @@ pub async fn add_receipted_return_line(
     let name: String = original.try_get("name")?;
     sqlx::query("INSERT INTO return_lines (id,return_id,original_line_id,sku,name,quantity,unit_price_cents,line_total_cents,tax_cents,tax_inclusive,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
         .bind(input.id.to_string()).bind(input.return_id.to_string()).bind(original_id).bind(sku).bind(name).bind(i64::from(input.quantity))
-        .bind(amount/i64::from(input.quantity)).bind(amount).bind(tax_amount).bind(inclusive).bind(Utc::now().to_rfc3339()).execute(&mut *tx).await?;
+        .bind(amount/i64::from(input.quantity)).bind(amount).bind(tax_amount).bind(inclusive).bind(Timestamp::now().to_rfc3339()).execute(&mut *tx).await?;
     sqlx::query("UPDATE returns SET total_cents=(SELECT COALESCE(SUM(line_total_cents+CASE WHEN tax_inclusive=0 THEN tax_cents ELSE 0 END),0) FROM return_lines WHERE return_id=returns.id), \
         tax_cents=(SELECT COALESCE(SUM(tax_cents),0) FROM return_lines WHERE return_id=returns.id),state='items' WHERE id=?")
         .bind(input.return_id.to_string()).execute(&mut *tx).await?;

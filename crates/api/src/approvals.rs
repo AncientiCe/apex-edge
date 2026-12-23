@@ -152,7 +152,7 @@ pub async fn grant_approval_handler(
     metrics::counter!(APPROVALS_TOTAL, "action" => record.action.clone(), "outcome" => outcome)
         .increment(1);
     let wait = (record.decided_at.unwrap_or(record.created_at) - existing.created_at)
-        .num_milliseconds() as f64
+        .whole_milliseconds() as f64
         / 1000.0;
     metrics::histogram!(APPROVAL_WAIT_DURATION_SECONDS).record(wait.max(0.0));
 
@@ -193,7 +193,7 @@ pub async fn deny_approval_handler(
     metrics::counter!(APPROVALS_TOTAL, "action" => record.action.clone(), "outcome" => "denied")
         .increment(1);
     let wait = (record.decided_at.unwrap_or(record.created_at) - existing.created_at)
-        .num_milliseconds() as f64
+        .whole_milliseconds() as f64
         / 1000.0;
     metrics::histogram!(APPROVAL_WAIT_DURATION_SECONDS).record(wait.max(0.0));
 

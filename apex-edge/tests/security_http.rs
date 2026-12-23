@@ -5,9 +5,9 @@
 
 use apex_edge::{build_router, HubConfig};
 use apex_edge_api::{AuthSettings, RateLimitSettings};
+use apex_edge_clock::Timestamp;
 use apex_edge_contracts::{ContractVersion, CreateCartPayload, PosCommand, PosRequestEnvelope};
 use apex_edge_storage::{create_sqlite_pool, run_migrations};
-use chrono::Utc;
 use jsonwebtoken::{encode, EncodingKey, Header};
 use serde::Serialize;
 use sqlx::SqlitePool;
@@ -32,7 +32,7 @@ async fn issue_api_token(pool: &SqlitePool, scopes: &[&str]) -> String {
         .bind(token_id.to_string())
         .bind("test-token")
         .bind(serde_json::to_string(&scopes).unwrap())
-        .bind(Utc::now().to_rfc3339())
+        .bind(Timestamp::now().to_rfc3339())
         .execute(pool)
         .await
         .expect("insert api token");
@@ -40,7 +40,7 @@ async fn issue_api_token(pool: &SqlitePool, scopes: &[&str]) -> String {
         sub: token_id.to_string(),
         name: "test-token".into(),
         scopes,
-        exp: (Utc::now().timestamp() + 3600) as usize,
+        exp: (Timestamp::now().unix_seconds() + 3600) as usize,
     };
     encode(
         &Header::default(),

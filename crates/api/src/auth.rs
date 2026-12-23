@@ -1,5 +1,6 @@
 //! Edge auth: device pairing, token exchange, session lifecycle, and middleware.
 
+use apex_edge_clock::{Duration, Timestamp};
 use apex_edge_contracts::{
     AuthCreatePairingCodeRequest, AuthCreatePairingCodeResponse, AuthDevicePairRequest,
     AuthDevicePairResponse, AuthSessionExchangeRequest, AuthSessionExchangeResponse,
@@ -22,7 +23,6 @@ use axum::{
     response::{IntoResponse, Response},
     Json,
 };
-use chrono::{DateTime, Duration, Utc};
 use jsonwebtoken::{
     decode, decode_header, encode, Algorithm, DecodingKey, EncodingKey, Header, Validation,
 };
@@ -319,8 +319,8 @@ fn issue_tokens(
     associate_id: &str,
     device_id: Uuid,
     store_id: Uuid,
-) -> Result<(String, String, DateTime<Utc>, DateTime<Utc>), StatusCode> {
-    let now = Utc::now();
+) -> Result<(String, String, Timestamp, Timestamp), StatusCode> {
+    let now = Timestamp::now();
     let access_exp = now + Duration::seconds(settings.access_ttl_seconds);
     let refresh_exp = now + Duration::seconds(settings.refresh_ttl_seconds);
     let encoding = EncodingKey::from_secret(settings.session_signing_secret.as_bytes());
@@ -330,8 +330,8 @@ fn issue_tokens(
         did: device_id.to_string(),
         store_id: store_id.to_string(),
         typ: "access".into(),
-        exp: access_exp.timestamp() as usize,
-        iat: now.timestamp() as usize,
+        exp: access_exp.unix_seconds() as usize,
+        iat: now.unix_seconds() as usize,
     };
     let refresh = SessionClaims {
         sub: associate_id.into(),
@@ -339,8 +339,8 @@ fn issue_tokens(
         did: device_id.to_string(),
         store_id: store_id.to_string(),
         typ: "refresh".into(),
-        exp: refresh_exp.timestamp() as usize,
-        iat: now.timestamp() as usize,
+        exp: refresh_exp.unix_seconds() as usize,
+        iat: now.unix_seconds() as usize,
     };
     let access_token = encode(&Header::new(Algorithm::HS256), &access, &encoding)
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
@@ -480,10 +480,10 @@ pub fn token_scopes_allow(scopes: &[String], required: &str) -> bool {
         .any(|s| s == "*" || s == "admin" || s == required)
 }
 
-fn record_auth_metrics(operation: &'static str, outcome: &'static str, start: DateTime<Utc>) {
+fn record_auth_metrics(operation: &'static str, outcome: &'static str, start: Timestamp) {
     metrics::counter!(AUTH_REQUESTS_TOTAL, "operation" => operation, "outcome" => outcome)
         .increment(1);
-    let elapsed = (Utc::now() - start).num_milliseconds() as f64 / 1000.0;
+    let elapsed = (Timestamp::now() - start).whole_milliseconds() as f64 / 1000.0;
     metrics::histogram!(AUTH_REQUEST_DURATION_SECONDS, "operation" => operation).record(elapsed);
 }
 
@@ -527,7 +527,7 @@ pub async fn auth_middleware(
         Ok(Some(v)) => v,
         _ => return StatusCode::UNAUTHORIZED.into_response(),
     };
-    if session.revoked_at.is_some() || session.access_exp < Utc::now() {
+    if session.revoked_at.is_some() || session.access_exp < Timestamp::now() {
         return StatusCode::UNAUTHORIZED.into_response();
     }
     let device = match get_trusted_device(&app.pool, session.device_id).await {
@@ -546,7 +546,7 @@ pub async fn auth_middleware(
             .await
             .unwrap_or(false)
     {
-        record_auth_metrics("session", "forbidden", Utc::now());
+        record_auth_metrics("session", "forbidden", Timestamp::now());
         return StatusCode::FORBIDDEN.into_response();
     }
     req.extensions_mut().insert(AuthPrincipal {
@@ -583,11 +583,11 @@ async fn authenticate_api_token(
     }
     if let Some(required) = required_scope_for_path(path) {
         if !token_scopes_allow(&stored.scopes, required) {
-            record_auth_metrics("api_token", "forbidden", Utc::now());
+            record_auth_metrics("api_token", "forbidden", Timestamp::now());
             return Err(StatusCode::FORBIDDEN);
         }
     }
-    record_auth_metrics("api_token", "ok", Utc::now());
+    record_auth_metrics("api_token", "ok", Timestamp::now());
     Ok(AuthPrincipal {
         session_id: token_id,
         associate_id: format!("api-token:{}", stored.name),
@@ -640,7 +640,7 @@ pub async fn create_pairing_code(
     headers: axum::http::HeaderMap,
     Json(req): Json<AuthCreatePairingCodeRequest>,
 ) -> Result<Json<AuthCreatePairingCodeResponse>, StatusCode> {
-    let start = Utc::now();
+    let start = Timestamp::now();
     if !app.auth.enabled {
         record_auth_metrics("pairing_codes_create", "disabled", start);
         return Err(StatusCode::SERVICE_UNAVAILABLE);
@@ -659,7 +659,7 @@ pub async fn create_pairing_code(
             .map(|_| char::from(b'0' + rng.gen_range(0..10) as u8))
             .collect()
     };
-    let expires_at = Utc::now() + Duration::seconds(app.auth.pairing_code_ttl_seconds);
+    let expires_at = Timestamp::now() + Duration::seconds(app.auth.pairing_code_ttl_seconds);
     let pairing_code_id = create_device_pairing_code(
         &app.pool,
         req.store_id,
@@ -689,7 +689,7 @@ pub async fn pair_device(
     State(app): State<AppState>,
     Json(req): Json<AuthDevicePairRequest>,
 ) -> Result<Json<AuthDevicePairResponse>, StatusCode> {
-    let start = Utc::now();
+    let start = Timestamp::now();
     if !app.auth.enabled {
         record_auth_metrics("devices_pair", "disabled", start);
         return Err(StatusCode::SERVICE_UNAVAILABLE);
@@ -708,7 +708,7 @@ pub async fn pair_device(
         return Err(StatusCode::BAD_REQUEST);
     }
     if pairing.consumed_at.is_some()
-        || pairing.expires_at < Utc::now()
+        || pairing.expires_at < Timestamp::now()
         || pairing.attempts >= pairing.max_attempts
     {
         let _ = increment_pairing_code_attempts(&app.pool, pairing.id).await;
@@ -753,7 +753,7 @@ pub async fn exchange_session(
     State(app): State<AppState>,
     Json(req): Json<AuthSessionExchangeRequest>,
 ) -> Result<Json<AuthSessionExchangeResponse>, StatusCode> {
-    let start = Utc::now();
+    let start = Timestamp::now();
     if !app.auth.enabled {
         record_auth_metrics("sessions_exchange", "disabled", start);
         return Err(StatusCode::SERVICE_UNAVAILABLE);
@@ -778,7 +778,7 @@ pub async fn exchange_session(
         return Err(StatusCode::UNAUTHORIZED);
     }
     let session_id = Uuid::new_v4();
-    let now = Utc::now();
+    let now = Timestamp::now();
     let access_exp = now + Duration::seconds(app.auth.access_ttl_seconds);
     let refresh_exp = now + Duration::seconds(app.auth.refresh_ttl_seconds);
     create_auth_session(
@@ -829,7 +829,7 @@ pub async fn refresh_session(
     State(app): State<AppState>,
     Json(req): Json<AuthSessionRefreshRequest>,
 ) -> Result<Json<AuthSessionExchangeResponse>, StatusCode> {
-    let start = Utc::now();
+    let start = Timestamp::now();
     if !app.auth.enabled {
         record_auth_metrics("sessions_refresh", "disabled", start);
         return Err(StatusCode::SERVICE_UNAVAILABLE);
@@ -851,7 +851,7 @@ pub async fn refresh_session(
         .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
         .ok_or(StatusCode::UNAUTHORIZED)?;
-    if session.revoked_at.is_some() || session.refresh_exp < Utc::now() {
+    if session.revoked_at.is_some() || session.refresh_exp < Timestamp::now() {
         metrics::counter!(AUTH_SESSIONS_TOTAL, "outcome" => "refresh_denied").increment(1);
         record_auth_metrics("sessions_refresh", "refresh_denied", start);
         return Err(StatusCode::UNAUTHORIZED);
@@ -860,7 +860,7 @@ pub async fn refresh_session(
         .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let session_id = Uuid::new_v4();
-    let now = Utc::now();
+    let now = Timestamp::now();
     let access_exp = now + Duration::seconds(app.auth.access_ttl_seconds);
     let refresh_exp = now + Duration::seconds(app.auth.refresh_ttl_seconds);
     create_auth_session(
@@ -895,7 +895,7 @@ pub async fn revoke_session(
     State(app): State<AppState>,
     Extension(principal): Extension<AuthPrincipal>,
 ) -> Result<Json<AuthSessionRevokeResponse>, StatusCode> {
-    let start = Utc::now();
+    let start = Timestamp::now();
     if !app.auth.enabled {
         record_auth_metrics("sessions_revoke", "disabled", start);
         return Err(StatusCode::SERVICE_UNAVAILABLE);

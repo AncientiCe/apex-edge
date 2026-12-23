@@ -1,9 +1,9 @@
 //! Finalized order (for HQ submission).
 
+use apex_edge_clock::Timestamp;
 use apex_edge_contracts::{
     HqAppliedCoupon, HqOrderLine, HqOrderPayload, HqPayment, ManualDiscountInfo, PaymentEntryMethod,
 };
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -59,7 +59,7 @@ pub struct Order {
     pub applied_promo_ids: Vec<Uuid>,
     pub applied_coupons: Vec<(Uuid, String, u64)>,
     pub manual_discounts: Vec<ManualDiscountInfo>,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

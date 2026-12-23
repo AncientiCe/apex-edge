@@ -1,7 +1,7 @@
 use std::sync::Mutex;
 
+use apex_edge_clock::Timestamp;
 use apex_edge_contracts::HqOrderSubmissionEnvelope;
-use chrono::{DateTime, Utc};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
 use uuid::Uuid;
@@ -23,8 +23,8 @@ pub struct StoredOrderSummary {
     pub tax_cents: u64,
     pub line_count: u64,
     pub payment_summary: String,
-    pub submitted_at: DateTime<Utc>,
-    pub received_at: DateTime<Utc>,
+    pub submitted_at: Timestamp,
+    pub received_at: Timestamp,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -39,8 +39,8 @@ pub struct StoredOrderDetail {
     pub tax_cents: u64,
     pub line_count: u64,
     pub payment_summary: String,
-    pub submitted_at: DateTime<Utc>,
-    pub received_at: DateTime<Utc>,
+    pub submitted_at: Timestamp,
+    pub received_at: Timestamp,
     pub payload_json: String,
 }
 
@@ -112,7 +112,7 @@ impl Storage {
             })
             .collect::<Vec<_>>()
             .join(", ");
-        let received_at = Utc::now().to_rfc3339();
+        let received_at = Timestamp::now().to_rfc3339();
 
         let changed = guard
             .execute(
@@ -334,10 +334,8 @@ fn parse_uuid(value: &str) -> Result<Uuid, String> {
     Uuid::parse_str(value).map_err(|e| format!("invalid UUID in db ({value}): {e}"))
 }
 
-fn parse_time(value: &str) -> Result<DateTime<Utc>, String> {
-    DateTime::parse_from_rfc3339(value)
-        .map(|t| t.with_timezone(&Utc))
-        .map_err(|e| format!("invalid datetime in db ({value}): {e}"))
+fn parse_time(value: &str) -> Result<Timestamp, String> {
+    Timestamp::parse(value).map_err(|e| format!("invalid datetime in db ({value}): {e}"))
 }
 
 fn format_money_cents(value: u64) -> String {

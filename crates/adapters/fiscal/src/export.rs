@@ -4,7 +4,7 @@
 //! signed sales into a German cash-point closing; a single fiscal transaction can
 //! also be rendered as an EN 16931 invoice for a buyer who needs one.
 
-use chrono::{DateTime, Utc};
+use apex_edge_clock::Timestamp;
 use uuid::Uuid;
 
 use crate::{CashPoint, FiscalTenderType, FiscalTransaction, FiscalTransactionKind};
@@ -29,8 +29,8 @@ pub struct CashPointClosing {
     pub shift_id: Uuid,
     pub store_id: Uuid,
     pub register_id: Uuid,
-    pub opened_at: DateTime<Utc>,
-    pub closed_at: DateTime<Utc>,
+    pub opened_at: Timestamp,
+    pub closed_at: Timestamp,
     pub opening_float_cents: i64,
     pub counted_cents: i64,
     pub expected_cents: i64,
@@ -78,7 +78,7 @@ pub fn dsfinvk_files(closing: &CashPointClosing) -> Vec<(String, String)> {
             FiscalTransactionKind::Refund => "Retoure",
             FiscalTransactionKind::Void => "Storno",
         };
-        let when = tx.occurred_at.format("%Y-%m-%dT%H:%M:%S").to_string();
+        let when = tx.occurred_at.date_time();
         bonkopf.push_str(&csv_row(&[
             &bon_id,
             &register,
@@ -129,7 +129,7 @@ pub fn ubl_xrechnung(
     seller_tax_id: &str,
     seller_name: &str,
 ) -> String {
-    let issue = transaction.occurred_at.format("%Y-%m-%d").to_string();
+    let issue = transaction.occurred_at.date();
     let mut lines = String::new();
     for (i, line) in transaction.lines.iter().enumerate() {
         let pct = format!("{:.2}", line.tax_rate_bps as f64 / 100.0);
@@ -234,7 +234,7 @@ pub fn cii_factur_x(
     seller_tax_id: &str,
     seller_name: &str,
 ) -> String {
-    let issue = transaction.occurred_at.format("%Y%m%d").to_string();
+    let issue = transaction.occurred_at.date().replace('-', "");
     let mut lines = String::new();
     for (i, line) in transaction.lines.iter().enumerate() {
         let pct = format!("{:.2}", line.tax_rate_bps as f64 / 100.0);
@@ -433,7 +433,7 @@ fn tender_name(tender: FiscalTenderType) -> &'static str {
 pub fn transaction_from_ledger_amounts(
     transaction_id: Uuid,
     cash_point: CashPoint,
-    occurred_at: DateTime<Utc>,
+    occurred_at: Timestamp,
     currency: &str,
     lines: Vec<crate::FiscalLine>,
     tenders: Vec<crate::FiscalTender>,

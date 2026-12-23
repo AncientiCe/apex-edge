@@ -5,7 +5,7 @@
 //! "sync staleness" and a bounded "degraded mode" flag from the last successful sync
 //! time, independent of storage or clocks (the caller passes `now`).
 
-use chrono::{DateTime, Utc};
+use apex_edge_clock::Timestamp;
 
 /// Default seconds of sync staleness after which the hub is considered degraded.
 /// Roughly 3x the nominal ~300s sync cadence; override via config.
@@ -24,16 +24,16 @@ pub struct SyncFreshness {
 ///
 /// Returns `None` when there has been no successful sync. A `last_success` in the
 /// future (clock skew) clamps to zero rather than going negative.
-pub fn staleness_seconds(last_success: Option<DateTime<Utc>>, now: DateTime<Utc>) -> Option<i64> {
-    last_success.map(|t| (now - t).num_seconds().max(0))
+pub fn staleness_seconds(last_success: Option<Timestamp>, now: Timestamp) -> Option<i64> {
+    last_success.map(|t| (now - t).whole_seconds().max(0))
 }
 
 /// Assess sync freshness against a degraded threshold.
 ///
 /// If no sync has ever succeeded the hub is degraded (no trustworthy baseline).
 pub fn assess_freshness(
-    last_success: Option<DateTime<Utc>>,
-    now: DateTime<Utc>,
+    last_success: Option<Timestamp>,
+    now: Timestamp,
     threshold_seconds: i64,
 ) -> SyncFreshness {
     let staleness = staleness_seconds(last_success, now);
@@ -50,12 +50,10 @@ pub fn assess_freshness(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::Duration;
+    use apex_edge_clock::Duration;
 
-    fn now() -> DateTime<Utc> {
-        DateTime::parse_from_rfc3339("2026-06-17T12:00:00Z")
-            .unwrap()
-            .with_timezone(&Utc)
+    fn now() -> Timestamp {
+        Timestamp::parse("2026-06-17T12:00:00Z").unwrap()
     }
 
     #[test]

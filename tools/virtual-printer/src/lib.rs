@@ -12,11 +12,11 @@ pub mod ui;
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
+use apex_edge_clock::Timestamp;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::routing::{delete, get};
 use axum::{Json, Router};
-use chrono::{DateTime, Utc};
 use metrics::counter;
 use metrics_exporter_prometheus::PrometheusHandle;
 use serde::Serialize;
@@ -30,7 +30,7 @@ const DEFAULT_CAPACITY: usize = 50;
 #[derive(Debug, Clone, Serialize)]
 pub struct Job {
     pub id: u64,
-    pub received_at: DateTime<Utc>,
+    pub received_at: Timestamp,
     pub bytes: usize,
     pub dialect: Dialect,
     pub text: String,
@@ -72,7 +72,7 @@ impl JobStore {
         inner.next_id += 1;
         let job = Job {
             id: inner.next_id,
-            received_at: Utc::now(),
+            received_at: Timestamp::now(),
             bytes: bytes.len(),
             dialect: decoded.dialect,
             text: decoded.text(),

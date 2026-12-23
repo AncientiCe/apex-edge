@@ -15,6 +15,7 @@ use apex_edge_adapters_fiscal::{
     CashPoint, FiscalError, FiscalLine, FiscalProvider, FiscalSignature, FiscalTender,
     FiscalTenderType, FiscalTransaction, FiscalTransactionKind, NoOpFiscalProvider, OfflinePolicy,
 };
+use apex_edge_clock::Timestamp;
 use apex_edge_domain::{Order, ReturnSnapshot};
 use apex_edge_storage::{
     apply_order_fiscal_receipt, apply_return_fiscal_receipt, count_fiscal_queue, enqueue_document,
@@ -23,7 +24,6 @@ use apex_edge_storage::{
     mark_fiscal_signed, mark_generated, schedule_fiscal_retry, FiscalQueueStatus,
     FiscalReceiptUpdate, NewFiscalQueueEntry, ShiftRow,
 };
-use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
@@ -65,7 +65,7 @@ pub struct FiscalPersistFields {
     pub fiscal_id: Option<String>,
     pub signature: Option<String>,
     pub qr_payload: Option<String>,
-    pub signed_at: Option<chrono::DateTime<Utc>>,
+    pub signed_at: Option<apex_edge_clock::Timestamp>,
     pub pending: bool,
 }
 
@@ -199,7 +199,7 @@ pub async fn refund_transaction(
             shift_id: snapshot.shift_id,
             operator_id: None,
         },
-        occurred_at: Utc::now(),
+        occurred_at: Timestamp::now(),
         currency: currency.to_ascii_uppercase(),
         lines,
         tenders: snapshot
@@ -493,15 +493,13 @@ pub async fn persist_cash_point_closing(
             transactions.push(transaction_from_ledger(&order, &app.fiscal.currency));
         }
     }
-    let opened_at = DateTime::parse_from_rfc3339(&shift.opened_at)
-        .map(|dt| dt.with_timezone(&Utc))
-        .unwrap_or_else(|_| Utc::now());
+    let opened_at = Timestamp::parse(&shift.opened_at).unwrap_or_else(|_| Timestamp::now());
     let closing = CashPointClosing {
         shift_id: shift.id,
         store_id: shift.store_id,
         register_id: shift.register_id,
         opened_at,
-        closed_at: Utc::now(),
+        closed_at: Timestamp::now(),
         opening_float_cents: shift.opening_float_cents as i64,
         counted_cents,
         expected_cents,

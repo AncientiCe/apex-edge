@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use apex_edge_clock::Timestamp;
 use apex_edge_contracts::{
     build_submission_envelope, HqAppliedCoupon, HqOrderLine, HqOrderPayload, HqPayment,
 };
@@ -7,7 +8,6 @@ use axum::{
     body::{to_bytes, Body},
     http::{Request, StatusCode},
 };
-use chrono::Utc;
 use fake_hq::{build_app, storage::Storage, AppState};
 use tower::util::ServiceExt;
 use uuid::Uuid;
@@ -16,7 +16,7 @@ fn sample_payload(order_id: Uuid) -> HqOrderPayload {
     HqOrderPayload {
         order_id,
         cart_id: Uuid::new_v4(),
-        created_at: Utc::now(),
+        created_at: Timestamp::now(),
         lines: vec![HqOrderLine {
             line_id: Uuid::new_v4(),
             item_id: Uuid::new_v4(),

@@ -1,6 +1,6 @@
 //! Catalog contract: items, variants, options, inventory levels (HQ -> ApexEdge sync).
 
-use chrono::{DateTime, Utc};
+use apex_edge_clock::Timestamp;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -51,7 +51,7 @@ pub struct CatalogItem {
     pub external_identifiers: Option<ExternalIdentifiers>,
     pub images: Option<Vec<ProductImage>>,
     pub is_preorder: Option<bool>,
-    pub online_from: Option<DateTime<Utc>>,
+    pub online_from: Option<Timestamp>,
     pub serialized_inventory: Option<bool>,
     pub extended_attributes: Option<Vec<ExtendedAttribute>>,
     pub variations: Option<serde_json::Value>,

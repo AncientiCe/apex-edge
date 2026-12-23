@@ -1,9 +1,9 @@
 //! Generated documents (rendered by ApexEdge, fetched by POS for printing).
 
+use apex_edge_clock::Timestamp;
 use apex_edge_metrics::{
     DB_OPERATIONS_TOTAL, DB_OPERATION_DURATION_SECONDS, DB_OUTCOME_ERROR, DB_OUTCOME_SUCCESS,
 };
-use chrono::Utc;
 use sqlx::SqlitePool;
 use std::time::Instant;
 use uuid::Uuid;
@@ -35,7 +35,7 @@ pub async fn enqueue_document(
     template_id: Uuid,
     payload: &str,
 ) -> Result<(), PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     sqlx::query(
         "INSERT INTO documents (id, document_type, order_id, cart_id, status, template_id, payload, created_at) \
          VALUES (?, ?, ?, ?, 'queued', ?, ?, ?)",
@@ -58,7 +58,7 @@ pub async fn mark_generated(
     mime_type: &str,
     content: &str,
 ) -> Result<(), PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     sqlx::query(
         "UPDATE documents SET status = 'generated', mime_type = ?, content = ?, completed_at = ? WHERE id = ?",
     )
@@ -76,7 +76,7 @@ pub async fn mark_failed(
     id: Uuid,
     error_message: &str,
 ) -> Result<(), PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     sqlx::query(
         "UPDATE documents SET status = 'failed', completed_at = ?, error_message = ? WHERE id = ?",
     )

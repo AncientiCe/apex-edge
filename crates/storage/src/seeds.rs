@@ -1,7 +1,7 @@
 //! Demo data seeding for local POS frontend usage.
 
+use apex_edge_clock::{Duration, Timestamp};
 use apex_edge_contracts::{PromoAction, PromoCondition, Promotion, PromotionType};
-use chrono::{Duration, Utc};
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
@@ -122,7 +122,7 @@ pub async fn seed_demo_data(
     }
 
     // Promotions: mix of coupons (code-based) and automatic (config-based), as if pulled from HQ.
-    let now = Utc::now();
+    let now = Timestamp::now();
     let valid_from = now - Duration::days(1);
     let valid_until = Some(now + Duration::days(90));
 

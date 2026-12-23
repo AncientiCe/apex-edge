@@ -7,8 +7,8 @@
 //! balance. This mirrors the oversell guard used by the real-time inventory ledger
 //! (`crates/storage/src/inventory_ledger.rs`).
 
+use apex_edge_clock::Timestamp;
 use apex_edge_giftcards::GiftCardState;
-use chrono::{DateTime, Utc};
 use sqlx::sqlite::SqliteRow;
 use sqlx::{Row, SqlitePool};
 use uuid::Uuid;
@@ -23,7 +23,7 @@ pub struct GiftCardRecord {
     pub balance_cents: u64,
     pub currency: String,
     pub state: GiftCardState,
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: Timestamp,
 }
 
 fn state_to_str(state: &GiftCardState) -> &'static str {
@@ -57,9 +57,7 @@ fn row_to_record(row: SqliteRow) -> Result<GiftCardRecord, PoolError> {
         balance_cents: balance_cents.max(0) as u64,
         currency,
         state: state_from_str(&state),
-        updated_at: DateTime::parse_from_rfc3339(&updated_at)
-            .map(|d| d.with_timezone(&Utc))
-            .unwrap_or_else(|_| Utc::now()),
+        updated_at: Timestamp::parse(&updated_at).unwrap_or_else(|_| Timestamp::now()),
     })
 }
 
@@ -93,7 +91,7 @@ pub async fn issue_gift_card(
     currency: &str,
 ) -> Result<(IssueOutcome, Option<GiftCardRecord>), PoolError> {
     let id = Uuid::new_v4();
-    let now = Utc::now();
+    let now = Timestamp::now();
     let res = sqlx::query(
         "INSERT INTO gift_cards (id, store_id, code, balance_cents, currency, state, updated_at) \
          VALUES (?, ?, ?, 0, ?, ?, ?)",
@@ -151,7 +149,7 @@ pub async fn activate_gift_card(
     if opening_balance_cents == 0 {
         return Ok((ActivateOutcome::InvalidAmount, None));
     }
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let res = sqlx::query(
         "UPDATE gift_cards SET balance_cents = ?, state = 'active', updated_at = ? \
          WHERE code = ? AND state = 'issued'",
@@ -190,7 +188,7 @@ pub async fn reload_gift_card(
     if amount_cents == 0 {
         return Ok((ReloadOutcome::InvalidAmount, None));
     }
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let res = sqlx::query(
         "UPDATE gift_cards SET balance_cents = balance_cents + ?, updated_at = ? \
          WHERE code = ? AND state = 'active'",
@@ -232,7 +230,7 @@ pub async fn redeem_gift_card(
     if amount_cents == 0 {
         return Ok((RedeemOutcome::InvalidAmount, None));
     }
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let res = sqlx::query(
         "UPDATE gift_cards SET balance_cents = balance_cents - ?, updated_at = ? \
          WHERE code = ? AND state = 'active' AND balance_cents >= ?",

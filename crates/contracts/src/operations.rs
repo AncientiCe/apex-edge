@@ -1,6 +1,6 @@
 //! In-store operations contracts: parked carts, register layouts, and time clock.
 
-use chrono::{DateTime, Utc};
+use apex_edge_clock::Timestamp;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -13,7 +13,7 @@ pub struct ParkedCartSummary {
     pub note: Option<String>,
     pub total_cents: u64,
     pub line_count: usize,
-    pub parked_at: DateTime<Utc>,
+    pub parked_at: Timestamp,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -40,6 +40,6 @@ pub struct TimeClockEntry {
     pub store_id: Uuid,
     pub register_id: Uuid,
     pub associate_id: String,
-    pub clocked_in_at: DateTime<Utc>,
-    pub clocked_out_at: Option<DateTime<Utc>>,
+    pub clocked_in_at: Timestamp,
+    pub clocked_out_at: Option<Timestamp>,
 }

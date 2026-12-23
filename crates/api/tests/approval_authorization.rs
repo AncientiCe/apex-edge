@@ -103,8 +103,8 @@ async fn even_a_manager_cannot_approve_their_own_request() {
 #[tokio::test]
 async fn cashier_cannot_mint_privileged_api_tokens_to_bypass_approval_checks() {
     use apex_edge_api::auth_middleware;
+    use apex_edge_clock::{Duration, Timestamp};
     use apex_edge_storage::{create_auth_session, create_trusted_device};
-    use chrono::{Duration, Utc};
     use jsonwebtoken::{encode, EncodingKey, Header};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let pool = create_sqlite_pool("sqlite::memory:").await.unwrap();
@@ -122,12 +122,12 @@ async fn cashier_cannot_mint_privileged_api_tokens_to_bypass_approval_checks() {
         "cashier",
         Uuid::nil(),
         did,
-        Utc::now() + Duration::hours(1),
-        Utc::now() + Duration::hours(2),
+        Timestamp::now() + Duration::hours(1),
+        Timestamp::now() + Duration::hours(2),
     )
     .await
     .unwrap();
-    let claims = serde_json::json!({"sub":"cashier","sid":sid,"did":did,"store_id":Uuid::nil(),"typ":"access","iat":Utc::now().timestamp(),"exp":(Utc::now()+Duration::hours(1)).timestamp()});
+    let claims = serde_json::json!({"sub":"cashier","sid":sid,"did":did,"store_id":Uuid::nil(),"typ":"access","iat":Timestamp::now().unix_seconds(),"exp":(Timestamp::now()+Duration::hours(1)).unix_seconds()});
     let token = encode(
         &Header::default(),
         &claims,

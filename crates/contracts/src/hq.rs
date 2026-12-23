@@ -1,6 +1,6 @@
 //! ApexEdge -> HQ contract: order submission payload (perfect-world).
 
-use chrono::{DateTime, Utc};
+use apex_edge_clock::Timestamp;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -15,7 +15,7 @@ pub fn build_submission_envelope(
     sequence_number: u64,
     order: HqOrderPayload,
 ) -> HqOrderSubmissionEnvelope {
-    let submitted_at = Utc::now();
+    let submitted_at = Timestamp::now();
     let payload_json = serde_json::to_string(&order).unwrap_or_default();
     let checksum = format!(
         "{:x}",
@@ -46,14 +46,14 @@ pub struct HqOrderSubmissionEnvelope {
     pub sequence_number: u64,
     pub order: HqOrderPayload,
     pub checksum: String,
-    pub submitted_at: DateTime<Utc>,
+    pub submitted_at: Timestamp,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HqOrderPayload {
     pub order_id: Uuid,
     pub cart_id: Uuid,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub lines: Vec<HqOrderLine>,
     pub subtotal_cents: u64,
     pub discount_cents: u64,
@@ -142,7 +142,7 @@ pub fn build_return_submission_envelope(
     sequence_number: u64,
     ret: HqReturnPayload,
 ) -> HqReturnSubmissionEnvelope {
-    let submitted_at = Utc::now();
+    let submitted_at = Timestamp::now();
     let payload_json = serde_json::to_string(&ret).unwrap_or_default();
     let checksum = format!(
         "{:x}",
@@ -172,7 +172,7 @@ pub struct HqReturnSubmissionEnvelope {
     pub sequence_number: u64,
     pub ret: HqReturnPayload,
     pub checksum: String,
-    pub submitted_at: DateTime<Utc>,
+    pub submitted_at: Timestamp,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -182,7 +182,7 @@ pub struct HqReturnPayload {
     pub reason_code: Option<String>,
     pub approval_id: Option<Uuid>,
     pub shift_id: Option<Uuid>,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
     pub lines: Vec<HqReturnLine>,
     pub refunds: Vec<HqRefund>,
     pub total_cents: u64,
@@ -219,7 +219,7 @@ pub fn build_shift_submission_envelope(
     sequence_number: u64,
     shift: HqShiftPayload,
 ) -> HqShiftSubmissionEnvelope {
-    let submitted_at = Utc::now();
+    let submitted_at = Timestamp::now();
     let payload_json = serde_json::to_string(&shift).unwrap_or_default();
     let checksum = format!(
         "{:x}",
@@ -249,15 +249,15 @@ pub struct HqShiftSubmissionEnvelope {
     pub sequence_number: u64,
     pub shift: HqShiftPayload,
     pub checksum: String,
-    pub submitted_at: DateTime<Utc>,
+    pub submitted_at: Timestamp,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HqShiftPayload {
     pub shift_id: Uuid,
     pub associate_id: Option<String>,
-    pub opened_at: DateTime<Utc>,
-    pub closed_at: Option<DateTime<Utc>>,
+    pub opened_at: Timestamp,
+    pub closed_at: Option<Timestamp>,
     pub opening_float_cents: u64,
     pub expected_cents: i64,
     pub counted_cents: i64,

@@ -33,7 +33,7 @@ fn reservation_sweep_interval_seconds() -> u64 {
 /// Expire reservations whose TTL has elapsed, releasing the held stock back to available.
 /// Returns the number expired so the caller can log it; emits the expiry counter.
 async fn sweep_stale_reservations(pool: &sqlx::SqlitePool) -> u64 {
-    match expire_stale_reservations(pool, chrono::Utc::now()).await {
+    match expire_stale_reservations(pool, apex_edge_clock::Timestamp::now()).await {
         Ok(0) => 0,
         Ok(n) => {
             metrics::counter!(apex_edge_metrics::INVENTORY_RESERVATIONS_EXPIRED_TOTAL).increment(n);

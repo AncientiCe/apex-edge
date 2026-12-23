@@ -5,7 +5,7 @@
 //! until the authority accepts it, or until a permanent rejection moves it to the
 //! dead-letter state for an operator.
 
-use chrono::{DateTime, Utc};
+use apex_edge_clock::Timestamp;
 use serde::{Deserialize, Serialize};
 use sqlx::{Row, SqlitePool};
 use uuid::Uuid;
@@ -55,10 +55,10 @@ pub struct FiscalQueueRow {
     pub payload_json: String,
     pub status: FiscalQueueStatus,
     pub attempts: i64,
-    pub next_attempt_at: DateTime<Utc>,
+    pub next_attempt_at: Timestamp,
     pub last_error: Option<String>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
 }
 
 #[derive(Debug, Clone)]
@@ -67,7 +67,7 @@ pub struct FiscalReceiptUpdate {
     pub fiscal_id: Option<String>,
     pub signature: Option<String>,
     pub qr_payload: Option<String>,
-    pub signed_at: Option<DateTime<Utc>>,
+    pub signed_at: Option<Timestamp>,
     pub pending: bool,
 }
 
@@ -75,10 +75,8 @@ fn parse_uuid(value: &str) -> Uuid {
     Uuid::parse_str(value).unwrap_or_else(|_| Uuid::nil())
 }
 
-fn parse_timestamp(value: &str) -> DateTime<Utc> {
-    DateTime::parse_from_rfc3339(value)
-        .map(|t| t.with_timezone(&Utc))
-        .unwrap_or_else(|_| Utc::now())
+fn parse_timestamp(value: &str) -> Timestamp {
+    Timestamp::parse(value).unwrap_or_else(|_| Timestamp::now())
 }
 
 fn row_to_queue(row: sqlx::sqlite::SqliteRow) -> FiscalQueueRow {
@@ -116,7 +114,7 @@ pub async fn enqueue_fiscal_signing(
     }
 
     let id = Uuid::new_v4();
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     sqlx::query(
         "INSERT INTO fiscal_signing_queue \
          (id, subject_kind, subject_id, provider, payload_json, status, attempts, next_attempt_at, created_at, updated_at) \
@@ -159,7 +157,7 @@ pub async fn fetch_due_fiscal_signings(
     pool: &SqlitePool,
     limit: i64,
 ) -> Result<Vec<FiscalQueueRow>, PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let rows = sqlx::query(
         "SELECT id, subject_kind, subject_id, provider, payload_json, status, attempts, \
          next_attempt_at, last_error, created_at, updated_at \
@@ -180,8 +178,8 @@ pub async fn schedule_fiscal_retry(
     delay_seconds: i64,
     last_error: &str,
 ) -> Result<(), PoolError> {
-    let now = Utc::now();
-    let next = now + chrono::Duration::seconds(delay_seconds.max(1));
+    let now = Timestamp::now();
+    let next = now + apex_edge_clock::Duration::seconds(delay_seconds.max(1));
     sqlx::query(
         "UPDATE fiscal_signing_queue \
          SET status = 'pending', attempts = attempts + 1, next_attempt_at = ?, last_error = ?, updated_at = ? \
@@ -197,7 +195,7 @@ pub async fn schedule_fiscal_retry(
 }
 
 pub async fn mark_fiscal_signed(pool: &SqlitePool, id: Uuid) -> Result<(), PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     sqlx::query(
         "UPDATE fiscal_signing_queue \
          SET status = 'signed', last_error = NULL, updated_at = ? WHERE id = ?",
@@ -214,7 +212,7 @@ pub async fn mark_fiscal_dead_letter(
     id: Uuid,
     last_error: &str,
 ) -> Result<(), PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     sqlx::query(
         "UPDATE fiscal_signing_queue \
          SET status = 'dead_letter', attempts = attempts + 1, last_error = ?, updated_at = ? \

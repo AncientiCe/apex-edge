@@ -1,9 +1,9 @@
 //! Outbox table for reliable order submission.
 
+use apex_edge_clock::Timestamp;
 use apex_edge_metrics::{
     DB_OPERATIONS_TOTAL, DB_OPERATION_DURATION_SECONDS, DB_OUTCOME_ERROR, DB_OUTCOME_SUCCESS,
 };
-use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
 use std::time::Instant;
 use uuid::Uuid;
@@ -15,21 +15,18 @@ pub struct OutboxRow {
     pub id: Uuid,
     pub payload: String,
     pub status: String,
-    pub created_at: DateTime<Utc>,
-    pub next_retry_at: Option<DateTime<Utc>>,
+    pub created_at: Timestamp,
+    pub next_retry_at: Option<Timestamp>,
     pub attempts: i32,
     pub error_message: Option<String>,
 }
 
-fn parse_datetime(s: &str) -> DateTime<Utc> {
-    chrono::DateTime::parse_from_rfc3339(s)
-        .map(|dt| dt.with_timezone(&Utc))
-        .unwrap_or_else(|_| Utc::now())
+fn parse_datetime(s: &str) -> Timestamp {
+    apex_edge_clock::Timestamp::parse(s).unwrap_or_else(|_| Timestamp::now())
 }
 
-fn parse_opt_datetime(s: Option<&str>) -> Option<DateTime<Utc>> {
-    s.and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
-        .map(|dt| dt.with_timezone(&Utc))
+fn parse_opt_datetime(s: Option<&str>) -> Option<Timestamp> {
+    s.and_then(|s| apex_edge_clock::Timestamp::parse(s).ok())
 }
 
 /// Queues a submission. Takes a pool or an open transaction, so a caller can queue it in
@@ -38,7 +35,7 @@ pub async fn insert_outbox<'e, E>(executor: E, id: Uuid, payload: &str) -> Resul
 where
     E: sqlx::Executor<'e, Database = sqlx::Sqlite>,
 {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     sqlx::query(
         "INSERT INTO outbox (id, payload, status, created_at, attempts) VALUES (?, ?, 'pending', ?, 0)",
     )
@@ -56,7 +53,7 @@ pub async fn fetch_pending_outbox(
 ) -> Result<Vec<OutboxRow>, PoolError> {
     const OP: &str = "fetch_pending_outbox";
     let start = Instant::now();
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let rows_result = sqlx::query_as::<_, (String, String, String, String, Option<String>, i32, Option<String>)>(
         "SELECT id, payload, status, created_at, next_retry_at, attempts, error_message FROM outbox WHERE status = 'pending' AND (next_retry_at IS NULL OR next_retry_at <= ?) ORDER BY created_at LIMIT ?",
     )
@@ -113,7 +110,7 @@ pub async fn mark_delivered(pool: &SqlitePool, id: Uuid) -> Result<(), PoolError
 pub async fn schedule_retry(
     pool: &SqlitePool,
     id: Uuid,
-    next_at: DateTime<Utc>,
+    next_at: Timestamp,
 ) -> Result<(), PoolError> {
     const OP: &str = "schedule_retry";
     let start = Instant::now();

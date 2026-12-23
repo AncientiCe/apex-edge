@@ -5,6 +5,7 @@
 //! that fan-out cannot duplicate a delivery, that a destination which is down cannot hold
 //! up one that is up, and that a submission is only finished when nobody is still owed it.
 
+use apex_edge_clock::{Duration, Timestamp};
 use apex_edge_storage::{
     count_deliveries_in_state, dead_letter_deliveries, delivery_attempts_for_submission,
     disable_destination, ensure_delivery, fetch_due_deliveries, insert_outbox,
@@ -13,7 +14,6 @@ use apex_edge_storage::{
     schedule_delivery_retry, settle_finished_submissions, upsert_destination, DeliveryState,
     NewDestination,
 };
-use chrono::{Duration, Utc};
 use sqlx::sqlite::SqlitePoolOptions;
 use sqlx::SqlitePool;
 use uuid::Uuid;
@@ -170,7 +170,7 @@ async fn a_retry_is_not_due_until_its_backoff_has_passed() {
     schedule_delivery_retry(
         &pool,
         due[0].attempt_id,
-        Utc::now() + Duration::seconds(60),
+        Timestamp::now() + Duration::seconds(60),
         "hq said 503",
     )
     .await
@@ -187,7 +187,7 @@ async fn a_retry_is_not_due_until_its_backoff_has_passed() {
     schedule_delivery_retry(
         &pool,
         due[0].attempt_id,
-        Utc::now() - Duration::seconds(1),
+        Timestamp::now() - Duration::seconds(1),
         "hq said 503",
     )
     .await
@@ -230,7 +230,7 @@ async fn one_destination_being_down_does_not_hold_up_another() {
     schedule_delivery_retry(
         &pool,
         peppol.attempt_id,
-        Utc::now() - Duration::seconds(1),
+        Timestamp::now() - Duration::seconds(1),
         "connection refused",
     )
     .await

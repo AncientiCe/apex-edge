@@ -5,7 +5,7 @@
 //! tender). Commands return `Pending { approval_id }`; the POS waits on `/pos/stream`
 //! for `approval_granted` or calls `grant_approval`.
 
-use chrono::{DateTime, Duration, Utc};
+use apex_edge_clock::{Duration, Timestamp};
 use serde::{Deserialize, Serialize};
 use sqlx::{Row, SqlitePool};
 use uuid::Uuid;
@@ -52,9 +52,9 @@ pub struct ApprovalRecord {
     pub state: ApprovalState,
     pub approver_id: Option<String>,
     pub decision_reason: Option<String>,
-    pub created_at: DateTime<Utc>,
-    pub decided_at: Option<DateTime<Utc>>,
-    pub expires_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub decided_at: Option<Timestamp>,
+    pub expires_at: Timestamp,
 }
 
 fn row_to_record(row: &sqlx::sqlite::SqliteRow) -> Result<ApprovalRecord, PoolError> {
@@ -75,16 +75,9 @@ fn row_to_record(row: &sqlx::sqlite::SqliteRow) -> Result<ApprovalRecord, PoolEr
         state: ApprovalState::parse(&state_str).unwrap_or(ApprovalState::Pending),
         approver_id: row.try_get("approver_id")?,
         decision_reason: row.try_get("decision_reason")?,
-        created_at: DateTime::parse_from_rfc3339(&created_at)
-            .map(|dt| dt.with_timezone(&Utc))
-            .unwrap_or_else(|_| Utc::now()),
-        decided_at: decided_at
-            .as_deref()
-            .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
-            .map(|dt| dt.with_timezone(&Utc)),
-        expires_at: DateTime::parse_from_rfc3339(&expires_at)
-            .map(|dt| dt.with_timezone(&Utc))
-            .unwrap_or_else(|_| Utc::now()),
+        created_at: Timestamp::parse(&created_at).unwrap_or_else(|_| Timestamp::now()),
+        decided_at: decided_at.as_deref().and_then(|s| Timestamp::parse(s).ok()),
+        expires_at: Timestamp::parse(&expires_at).unwrap_or_else(|_| Timestamp::now()),
     })
 }
 
@@ -98,7 +91,7 @@ pub async fn request_approval(
     ttl_seconds: i64,
 ) -> Result<ApprovalRecord, PoolError> {
     let id = Uuid::new_v4();
-    let now = Utc::now();
+    let now = Timestamp::now();
     let expires = now + Duration::seconds(ttl_seconds.max(10));
     sqlx::query(
         "INSERT INTO approvals (id, store_id, register_id, action, requested_by, context, state, created_at, expires_at) \
@@ -139,7 +132,7 @@ pub async fn grant_approval(
     approver_id: Option<&str>,
     reason: Option<&str>,
 ) -> Result<ApprovalRecord, PoolError> {
-    let now = Utc::now();
+    let now = Timestamp::now();
     let existing = fetch_approval(pool, id)
         .await?
         .ok_or_else(|| PoolError::Other("approval not found".into()))?;
@@ -173,7 +166,7 @@ pub async fn deny_approval(
     approver_id: Option<&str>,
     reason: Option<&str>,
 ) -> Result<ApprovalRecord, PoolError> {
-    let now = Utc::now();
+    let now = Timestamp::now();
     sqlx::query(
         "UPDATE approvals SET state = 'denied', approver_id = ?, decision_reason = ?, decided_at = ? \
          WHERE id = ? AND state = 'pending'",
@@ -190,7 +183,7 @@ pub async fn deny_approval(
 }
 
 pub async fn expire_pending_approvals(pool: &SqlitePool) -> Result<u64, PoolError> {
-    let now = Utc::now();
+    let now = Timestamp::now();
     let result = sqlx::query(
         "UPDATE approvals SET state = 'expired', decided_at = ? \
          WHERE state = 'pending' AND expires_at < ?",

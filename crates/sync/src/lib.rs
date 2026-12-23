@@ -23,13 +23,13 @@ pub async fn run_sync_ndjson(
     version: apex_edge_contracts::ContractVersion,
     store_id: uuid::Uuid,
 ) -> Result<(), RunSyncError> {
-    let started = chrono::Utc::now();
+    let started = apex_edge_clock::Timestamp::now();
     let _ =
         apex_edge_storage::upsert_latest_sync_run(pool, "running", Some(started), None, None).await;
 
     let result = run_sync_ndjson_inner(client, pool, config, version, store_id).await;
 
-    let finished = chrono::Utc::now();
+    let finished = apex_edge_clock::Timestamp::now();
     match &result {
         Ok(()) => {
             let _ = apex_edge_storage::upsert_latest_sync_run(
@@ -76,7 +76,7 @@ async fn run_sync_ndjson_inner(
         .await
         .map_err(RunSyncError::Fetch)?;
 
-        let now = chrono::Utc::now();
+        let now = apex_edge_clock::Timestamp::now();
         let current = batch.len() as u64;
         let percent = if total > 0 {
             Some((current as f64 / total as f64).min(1.0) * 100.0)

@@ -1,6 +1,6 @@
 //! POS <-> ApexEdge contract: cart commands, checkout, payment events.
 
-use chrono::{DateTime, Utc};
+use apex_edge_clock::Timestamp;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -447,8 +447,8 @@ pub struct CartState {
     pub tax_cents: u64,
     pub total_cents: u64,
     pub tendered_cents: u64,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

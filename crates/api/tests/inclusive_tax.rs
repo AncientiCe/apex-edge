@@ -48,7 +48,7 @@ impl FiscalProvider for RecordingFiscal {
             fiscal_id: Some("f-1".into()),
             signature: Some("sig".into()),
             qr_payload: None,
-            signed_at: chrono::Utc::now(),
+            signed_at: apex_edge_clock::Timestamp::now(),
         })
     }
 }

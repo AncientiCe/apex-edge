@@ -140,7 +140,7 @@ Before pushing or opening a PR, run the same checks as CI:
 make check
 ```
 
-This runs (in order): `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, `cargo test --workspace --all-features`, and `cargo audit`. Individual targets:
+This runs (in order): `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, `cargo test --workspace --all-features`, and `cargo audit --deny warnings`. Individual targets:
 
 - `make fmt` — check formatting (use `make fmt-fix` to fix).
 - `make clippy` — lint.

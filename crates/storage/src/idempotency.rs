@@ -1,6 +1,6 @@
 //! Idempotency keys for POS commands.
 
-use chrono::Utc;
+use apex_edge_clock::Timestamp;
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
@@ -16,7 +16,7 @@ pub async fn get_response(pool: &SqlitePool, key: Uuid) -> Result<Option<String>
 }
 
 pub async fn set_response(pool: &SqlitePool, key: Uuid, response: &str) -> Result<(), PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     sqlx::query(
         "INSERT INTO idempotency (key, response, created_at) VALUES (?, ?, ?) \
          ON CONFLICT(key) DO UPDATE SET response = ?",

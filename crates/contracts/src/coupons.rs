@@ -1,6 +1,6 @@
 //! Coupons contract (HQ -> ApexEdge sync + redemption state).
 
-use chrono::{DateTime, Utc};
+use apex_edge_clock::Timestamp;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -11,8 +11,8 @@ pub struct CouponDefinition {
     pub promo_id: Uuid,
     pub max_redemptions_total: Option<u64>,
     pub max_redemptions_per_customer: Option<u32>,
-    pub valid_from: DateTime<Utc>,
-    pub valid_until: Option<DateTime<Utc>>,
+    pub valid_from: Timestamp,
+    pub valid_until: Option<Timestamp>,
     pub version: u64,
 }
 
@@ -20,5 +20,5 @@ pub struct CouponDefinition {
 pub struct CouponRedemption {
     pub coupon_id: Uuid,
     pub order_id: Uuid,
-    pub redeemed_at: DateTime<Utc>,
+    pub redeemed_at: Timestamp,
 }

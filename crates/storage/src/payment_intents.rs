@@ -5,7 +5,7 @@
 //! customer paid and owns a sale" and "the customer paid for nothing". The latter is
 //! recoverable only if it was written down.
 
-use chrono::{DateTime, Utc};
+use apex_edge_clock::Timestamp;
 use serde::{Deserialize, Serialize};
 use sqlx::{Row, SqlitePool};
 use uuid::Uuid;
@@ -86,8 +86,8 @@ pub struct PaymentIntentRecord {
     pub order_id: Option<Uuid>,
     pub reversal_attempts: i64,
     pub last_error: Option<String>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
 }
 
 const SELECT_COLUMNS: &str = "id, store_id, register_id, cart_id, tender_id, provider, \
@@ -98,10 +98,8 @@ fn parse_uuid(value: &str) -> Uuid {
     Uuid::parse_str(value).unwrap_or_else(|_| Uuid::nil())
 }
 
-fn parse_timestamp(value: &str) -> DateTime<Utc> {
-    DateTime::parse_from_rfc3339(value)
-        .map(|t| t.with_timezone(&Utc))
-        .unwrap_or_else(|_| Utc::now())
+fn parse_timestamp(value: &str) -> Timestamp {
+    Timestamp::parse(value).unwrap_or_else(|_| Timestamp::now())
 }
 
 fn row_to_record(row: &sqlx::sqlite::SqliteRow) -> PaymentIntentRecord {
@@ -154,7 +152,7 @@ pub async fn insert_payment_intent(
         return Ok(row_to_record(&existing));
     }
 
-    let now = Utc::now();
+    let now = Timestamp::now();
     let id = Uuid::new_v4();
     sqlx::query(
         "INSERT INTO payment_intents (id, store_id, register_id, cart_id, tender_id, \
@@ -240,7 +238,7 @@ pub async fn mark_payment_intent_captured(
     .bind(PaymentIntentState::Captured.as_str())
     .bind(provider_payment_id)
     .bind(approved_cents as i64)
-    .bind(Utc::now().to_rfc3339())
+    .bind(Timestamp::now().to_rfc3339())
     .bind(id.to_string())
     .execute(pool)
     .await?;
@@ -257,7 +255,7 @@ pub async fn mark_payment_intent_declined(
     )
     .bind(PaymentIntentState::Declined.as_str())
     .bind(failure_code)
-    .bind(Utc::now().to_rfc3339())
+    .bind(Timestamp::now().to_rfc3339())
     .bind(id.to_string())
     .execute(pool)
     .await?;
@@ -275,7 +273,7 @@ pub async fn mark_payment_intent_failed(
     )
     .bind(PaymentIntentState::Failed.as_str())
     .bind(error)
-    .bind(Utc::now().to_rfc3339())
+    .bind(Timestamp::now().to_rfc3339())
     .bind(id.to_string())
     .execute(pool)
     .await?;
@@ -296,7 +294,7 @@ pub async fn settle_payment_intents_for_cart(
     )
     .bind(PaymentIntentState::Settled.as_str())
     .bind(order_id.to_string())
-    .bind(Utc::now().to_rfc3339())
+    .bind(Timestamp::now().to_rfc3339())
     .bind(store_id.to_string())
     .bind(cart_id.to_string())
     .bind(PaymentIntentState::Captured.as_str())
@@ -321,7 +319,7 @@ pub async fn flag_payment_intents_for_reversal(
     )
     .bind(PaymentIntentState::ReversalPending.as_str())
     .bind(reason)
-    .bind(Utc::now().to_rfc3339())
+    .bind(Timestamp::now().to_rfc3339())
     .bind(store_id.to_string())
     .bind(cart_id.to_string())
     .bind(PaymentIntentState::Captured.as_str())
@@ -345,7 +343,7 @@ pub async fn flag_payment_intent_for_reversal(
     .bind(PaymentIntentState::ReversalPending.as_str())
     .bind(reason)
     .bind(provider_payment_id)
-    .bind(Utc::now().to_rfc3339())
+    .bind(Timestamp::now().to_rfc3339())
     .bind(id.to_string())
     .execute(pool)
     .await?;
@@ -363,14 +361,14 @@ pub async fn flag_stale_captured_payment_intents(
     pool: &SqlitePool,
     stale_after_seconds: i64,
 ) -> Result<u64, PoolError> {
-    let cutoff = Utc::now() - chrono::Duration::seconds(stale_after_seconds);
+    let cutoff = Timestamp::now() - apex_edge_clock::Duration::seconds(stale_after_seconds);
     let result = sqlx::query(
         "UPDATE payment_intents SET state = ?, last_error = ?, updated_at = ? \
          WHERE state = ? AND order_id IS NULL AND updated_at < ?",
     )
     .bind(PaymentIntentState::ReversalPending.as_str())
     .bind("captured payment was never claimed by a completed sale")
-    .bind(Utc::now().to_rfc3339())
+    .bind(Timestamp::now().to_rfc3339())
     .bind(PaymentIntentState::Captured.as_str())
     .bind(cutoff.to_rfc3339())
     .execute(pool)
@@ -396,7 +394,7 @@ pub async fn fetch_payment_intents_awaiting_reversal(
 pub async fn mark_payment_intent_reversed(pool: &SqlitePool, id: Uuid) -> Result<(), PoolError> {
     sqlx::query("UPDATE payment_intents SET state = ?, updated_at = ? WHERE id = ?")
         .bind(PaymentIntentState::Reversed.as_str())
-        .bind(Utc::now().to_rfc3339())
+        .bind(Timestamp::now().to_rfc3339())
         .bind(id.to_string())
         .execute(pool)
         .await?;
@@ -415,7 +413,7 @@ pub async fn record_payment_intent_reversal_failure(
          last_error = ?, updated_at = ? WHERE id = ?",
     )
     .bind(error)
-    .bind(Utc::now().to_rfc3339())
+    .bind(Timestamp::now().to_rfc3339())
     .bind(id.to_string())
     .execute(pool)
     .await?;

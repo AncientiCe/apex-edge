@@ -1,10 +1,10 @@
 //! Third-party API token and webhook endpoints.
 
+use apex_edge_clock::{Duration, Timestamp};
 use axum::{
     extract::{Path, State},
     Json,
 };
-use chrono::{Duration, Utc};
 use jsonwebtoken::{encode, EncodingKey, Header};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -65,7 +65,7 @@ pub async fn create_api_token(
 ) -> Result<Json<CreateApiTokenResponse>, axum::http::StatusCode> {
     let token_id = Uuid::new_v4();
     let ttl = request.ttl_seconds.unwrap_or(86_400).clamp(60, 31_536_000);
-    let exp = (Utc::now() + Duration::seconds(ttl)).timestamp() as usize;
+    let exp = (Timestamp::now() + Duration::seconds(ttl)).unix_seconds() as usize;
     let claims = ApiTokenClaims {
         sub: token_id.to_string(),
         name: request.name.clone(),
@@ -83,7 +83,7 @@ pub async fn create_api_token(
         .bind(token_id.to_string())
         .bind(&request.name)
         .bind(serde_json::to_string(&request.scopes).unwrap_or_else(|_| "[]".into()))
-        .bind(Utc::now().to_rfc3339())
+        .bind(Timestamp::now().to_rfc3339())
         .execute(&app.pool)
         .await
         .map_err(|_| axum::http::StatusCode::INTERNAL_SERVER_ERROR)?;
@@ -107,7 +107,7 @@ pub async fn receive_webhook(
     .bind(id.to_string())
     .bind(&connector_id)
     .bind(payload.to_string())
-    .bind(Utc::now().to_rfc3339())
+    .bind(Timestamp::now().to_rfc3339())
     .execute(&app.pool)
     .await
     .map_err(|_| axum::http::StatusCode::INTERNAL_SERVER_ERROR)?;

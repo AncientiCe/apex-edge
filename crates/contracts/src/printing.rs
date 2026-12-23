@@ -1,6 +1,6 @@
 //! Print job and result contracts (internal + device adapters).
 
-use chrono::{DateTime, Utc};
+use apex_edge_clock::Timestamp;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -26,8 +26,8 @@ pub struct PrintJob {
     pub status: PrintJobStatus,
     pub template_id: Uuid,
     pub payload: serde_json::Value,
-    pub created_at: DateTime<Utc>,
-    pub completed_at: Option<DateTime<Utc>>,
+    pub created_at: Timestamp,
+    pub completed_at: Option<Timestamp>,
     pub error_message: Option<String>,
 }
 
@@ -35,6 +35,6 @@ pub struct PrintJob {
 pub struct PrintJobResult {
     pub job_id: Uuid,
     pub status: PrintJobStatus,
-    pub completed_at: DateTime<Utc>,
+    pub completed_at: Timestamp,
     pub error_message: Option<String>,
 }

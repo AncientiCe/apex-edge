@@ -1,7 +1,7 @@
 //! Cart persistence.
 
+use apex_edge_clock::Timestamp;
 use apex_edge_contracts::CartStateKind;
-use chrono::{DateTime, Utc};
 use serde_json::Value;
 use sqlx::SqlitePool;
 use uuid::Uuid;
@@ -15,14 +15,12 @@ pub struct CartRow {
     pub register_id: Uuid,
     pub state: String,
     pub data: Value,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
 }
 
-fn parse_datetime(s: &str) -> DateTime<Utc> {
-    chrono::DateTime::parse_from_rfc3339(s)
-        .map(|dt| dt.with_timezone(&Utc))
-        .unwrap_or_else(|_| Utc::now())
+fn parse_datetime(s: &str) -> Timestamp {
+    apex_edge_clock::Timestamp::parse(s).unwrap_or_else(|_| Timestamp::now())
 }
 
 pub async fn save_cart(
@@ -34,7 +32,7 @@ pub async fn save_cart(
     data: &Value,
 ) -> Result<(), PoolError> {
     let state_str = serde_json::to_string(state).unwrap_or_else(|_| "open".into());
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     sqlx::query(
         r#"
         INSERT INTO carts (id, store_id, register_id, state, data, created_at, updated_at)

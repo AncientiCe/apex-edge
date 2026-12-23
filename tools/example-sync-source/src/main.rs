@@ -3,13 +3,13 @@
 //! Run with: cargo run -p example-sync-source
 //! Listen port: 3030 by default (env SYNC_SOURCE_PORT).
 
+use apex_edge_clock::Timestamp;
 use apex_edge_contracts::{
     CatalogItem, Category, CouponDefinition, Customer, InventoryLevel, PriceBook, PriceBookEntry,
     PromoAction, PromoCondition, Promotion, PromotionType, TaxRule,
 };
 use axum::{body::Body, extract::State, http::Response, routing::get, Router};
 use base64::Engine;
-use chrono::Utc;
 use rusqlite::Connection;
 use serde::Serialize;
 use std::sync::Arc;
@@ -256,7 +256,7 @@ fn demo_price_book_for_catalog(items: &[CatalogItem]) -> PriceBook {
     PriceBook {
         id: Uuid::parse_str("40000000-0000-0000-0000-000000000001").unwrap(),
         name: "Default".into(),
-        effective_from: Utc::now(),
+        effective_from: Timestamp::now(),
         effective_until: None,
         entries: items
             .iter()
@@ -381,7 +381,7 @@ async fn ndjson_promotions(State(state): State<Arc<AppState>>) -> Response<Body>
             name: "20% off basket".into(),
             promo_type: PromotionType::PercentageOff { percent_bps: 2000 },
             priority: 10,
-            valid_from: Utc::now(),
+            valid_from: Timestamp::now(),
             valid_until: None,
             conditions: vec![PromoCondition::MinBasketAmount { amount_cents: 1 }],
             actions: vec![PromoAction::ApplyToBasket],
@@ -393,7 +393,7 @@ async fn ndjson_promotions(State(state): State<Arc<AppState>>) -> Response<Body>
             name: "Buy 2 of Example Product One get 50% off each".into(),
             promo_type: PromotionType::PercentageOff { percent_bps: 5000 },
             priority: 20,
-            valid_from: Utc::now(),
+            valid_from: Timestamp::now(),
             valid_until: None,
             conditions: vec![PromoCondition::ItemInBasket {
                 item_id: item_demo_001,
@@ -457,7 +457,7 @@ async fn ndjson_coupons(State(state): State<Arc<AppState>>) -> Response<Body> {
         promo_id,
         max_redemptions_total: Some(100),
         max_redemptions_per_customer: Some(1),
-        valid_from: Utc::now(),
+        valid_from: Timestamp::now(),
         valid_until: None,
         version: 1,
     };

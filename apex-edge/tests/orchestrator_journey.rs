@@ -3,6 +3,7 @@
 //! verify document and HQ payload.
 
 use apex_edge::{build_router, HubConfig};
+use apex_edge_clock::{Duration, Timestamp};
 use apex_edge_contracts::HqOrderSubmissionEnvelope;
 use apex_edge_contracts::{AddLineItemPayload, AddPaymentPayload, SetTenderingPayload};
 use apex_edge_contracts::{
@@ -15,7 +16,6 @@ use apex_edge_storage::{
     insert_price_book_entry, insert_promotion, insert_tax_rule, mark_generated, run_migrations,
 };
 use axum::http::StatusCode;
-use chrono::{Duration, Utc};
 use sqlx::sqlite::SqlitePoolOptions;
 use tokio::net::TcpListener;
 use uuid::Uuid;
@@ -118,8 +118,8 @@ async fn seed_full_flow_data(pool: &sqlx::SqlitePool) {
         name: "20% off 2 products".into(),
         promo_type: PromotionType::PercentageOff { percent_bps: 2000 },
         priority: 10,
-        valid_from: Utc::now() - Duration::days(1),
-        valid_until: Some(Utc::now() + Duration::days(1)),
+        valid_from: Timestamp::now() - Duration::days(1),
+        valid_until: Some(Timestamp::now() + Duration::days(1)),
         conditions: vec![PromoCondition::MinBasketAmount { amount_cents: 1 }],
         actions: vec![PromoAction::ApplyToBasket],
         version: 1,

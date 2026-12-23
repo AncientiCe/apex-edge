@@ -1,9 +1,9 @@
 //! Config and sync checkpoints.
 
+use apex_edge_clock::Timestamp;
 use apex_edge_metrics::{
     DB_OPERATIONS_TOTAL, DB_OPERATION_DURATION_SECONDS, DB_OUTCOME_ERROR, DB_OUTCOME_SUCCESS,
 };
-use chrono::Utc;
 use sqlx::SqlitePool;
 use std::time::Instant;
 
@@ -38,7 +38,7 @@ pub async fn set_sync_checkpoint(
 ) -> Result<(), PoolError> {
     const OP: &str = "set_sync_checkpoint";
     let start = Instant::now();
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let result = sqlx::query(
         "INSERT INTO sync_checkpoints (entity, sequence, updated_at) VALUES (?, ?, ?) \
          ON CONFLICT(entity) DO UPDATE SET sequence = ?, updated_at = ?",

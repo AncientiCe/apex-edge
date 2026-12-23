@@ -1,7 +1,7 @@
 //! Sign-later queue: a sale that could not be signed at the till is retried later.
 
+use apex_edge_clock::{Duration, Timestamp};
 use apex_edge_storage::*;
-use chrono::{Duration, Utc};
 use sqlx::sqlite::SqlitePoolOptions;
 use uuid::Uuid;
 
@@ -77,7 +77,7 @@ async fn a_due_pending_row_is_returned_and_a_future_row_is_not() {
     schedule_fiscal_retry(
         &pool,
         future.id,
-        Duration::hours(1).num_seconds(),
+        Duration::hours(1).whole_seconds(),
         "waiting",
     )
     .await
@@ -165,7 +165,7 @@ async fn applying_a_receipt_clears_the_pending_flag_on_the_order() {
             fiscal_id: Some("tse_1".into()),
             signature: Some("sig_1".into()),
             qr_payload: Some("V0;tse_1".into()),
-            signed_at: Some(Utc::now()),
+            signed_at: Some(Timestamp::now()),
             pending: false,
         },
     )

@@ -1,16 +1,14 @@
 //! Coupon definitions (HQ -> ApexEdge sync).
 
+use apex_edge_clock::Timestamp;
 use apex_edge_contracts::CouponDefinition;
-use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
 use crate::pool::PoolError;
 
-fn parse_datetime(s: &str) -> DateTime<Utc> {
-    chrono::DateTime::parse_from_rfc3339(s)
-        .map(|dt| dt.with_timezone(&Utc))
-        .unwrap_or_else(|_| Utc::now())
+fn parse_datetime(s: &str) -> Timestamp {
+    apex_edge_clock::Timestamp::parse(s).unwrap_or_else(|_| Timestamp::now())
 }
 
 pub async fn upsert_coupon_definition(

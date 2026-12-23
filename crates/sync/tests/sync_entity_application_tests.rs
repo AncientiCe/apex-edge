@@ -271,7 +271,7 @@ async fn sync_price_book_entries_are_applied_to_db() {
     let book = PriceBook {
         id: Uuid::parse_str("d4d4d4d4-d4d4-d4d4-d4d4-d4d4d4d4d4d4").unwrap(),
         name: "Default".into(),
-        effective_from: chrono::Utc::now(),
+        effective_from: apex_edge_clock::Timestamp::now(),
         effective_until: None,
         entries: vec![PriceBookEntry {
             item_id,
@@ -647,8 +647,10 @@ async fn sync_coupons_are_applied_to_db() {
         promo_id: Uuid::new_v4(),
         max_redemptions_total: Some(500),
         max_redemptions_per_customer: Some(1),
-        valid_from: chrono::Utc::now() - chrono::Duration::minutes(5),
-        valid_until: Some(chrono::Utc::now() + chrono::Duration::minutes(5)),
+        valid_from: apex_edge_clock::Timestamp::now() - apex_edge_clock::Duration::minutes(5),
+        valid_until: Some(
+            apex_edge_clock::Timestamp::now() + apex_edge_clock::Duration::minutes(5),
+        ),
         version: 1,
     };
     let payload = serde_json::to_vec(&coupon).unwrap();

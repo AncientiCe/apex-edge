@@ -4,8 +4,6 @@
 //! rather than copied from a vendor SDK so a store can print a compliant code even
 //! when the cloud signer is only confirming the signature.
 
-use chrono::Datelike;
-
 use crate::FiscalTransaction;
 
 /// RKSV machine-readable code as printed on Austrian receipts.
@@ -15,10 +13,7 @@ use crate::FiscalTransaction;
 pub fn rksv_payload(transaction: &FiscalTransaction, tax_id: &str) -> String {
     let register = short_id(&transaction.cash_point.register_id.to_string());
     let receipt = short_id(&transaction.transaction_id.to_string());
-    let when = transaction
-        .occurred_at
-        .format("%Y-%m-%dT%H:%M:%S")
-        .to_string();
+    let when = transaction.occurred_at.date_time();
     let normal = euros(sum_rate(transaction, 1900));
     let reduced = euros(
         sum_rate(transaction, 1000) + sum_rate(transaction, 1300) + sum_rate(transaction, 700),
@@ -38,12 +33,9 @@ pub fn rksv_payload(transaction: &FiscalTransaction, tax_id: &str) -> String {
 
 /// AEAT VeriFactu validation URL encoded as a QR.
 pub fn verifactu_payload(transaction: &FiscalTransaction, nif: &str) -> String {
-    let fecha = format!(
-        "{:02}-{:02}-{:04}",
-        transaction.occurred_at.day(),
-        transaction.occurred_at.month(),
-        transaction.occurred_at.year()
-    );
+    // AEAT wants the date as day-month-year.
+    let date = transaction.occurred_at.date();
+    let fecha = date.split('-').rev().collect::<Vec<_>>().join("-");
     let importe = format!("{:.2}", transaction.gross_cents.abs() as f64 / 100.0);
     let numserie = transaction.transaction_id.to_string();
     format!(

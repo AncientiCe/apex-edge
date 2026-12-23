@@ -5,6 +5,7 @@
 //! these endpoints answer two questions: what has not been delivered, and can it be sent
 //! again now that the cause is fixed.
 
+use apex_edge_clock::Timestamp;
 use apex_edge_storage::outbox_destinations::{
     dead_letter_deliveries, list_enabled_destinations, retry_dead_letter_delivery,
 };
@@ -12,7 +13,6 @@ use axum::{
     extract::{Path, State},
     Json,
 };
-use chrono::{DateTime, Utc};
 use serde::Serialize;
 use sqlx::Row;
 use uuid::Uuid;
@@ -30,7 +30,7 @@ pub struct DeadLetterEntry {
     pub destination_code: String,
     pub attempts: i64,
     pub last_error: Option<String>,
-    pub failed_at: DateTime<Utc>,
+    pub failed_at: Timestamp,
 }
 
 #[derive(Debug, Serialize)]

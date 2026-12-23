@@ -1,6 +1,6 @@
 //! Supervisor approvals: request/grant/deny, plus the `Pending` response payload.
 
-use chrono::{DateTime, Utc};
+use apex_edge_clock::Timestamp;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -45,9 +45,9 @@ pub struct ApprovalResponse {
     pub requested_by: Option<String>,
     pub approver_id: Option<String>,
     pub decision_reason: Option<String>,
-    pub created_at: DateTime<Utc>,
-    pub decided_at: Option<DateTime<Utc>>,
-    pub expires_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub decided_at: Option<Timestamp>,
+    pub expires_at: Timestamp,
 }
 
 /// Response envelope when a POS command is gated on supervisor approval.
@@ -55,5 +55,5 @@ pub struct ApprovalResponse {
 pub struct ApprovalPending {
     pub approval_id: Uuid,
     pub action: String,
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
 }

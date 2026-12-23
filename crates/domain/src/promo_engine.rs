@@ -1,7 +1,7 @@
 //! Promotion engine: apply promos by priority, compute discount per line (deterministic).
 
+use apex_edge_clock::Timestamp;
 use apex_edge_contracts::{PromoAction, PromoCondition, Promotion, PromotionType};
-use chrono::Utc;
 use uuid::Uuid;
 
 use crate::cart::CartLineItem;
@@ -36,7 +36,7 @@ pub fn apply_promos_with_attribution(
     sorted_promos.sort_by_key(|p| std::cmp::Reverse(p.priority));
 
     for promo in sorted_promos {
-        let now = Utc::now();
+        let now = Timestamp::now();
         if now < promo.valid_from {
             continue;
         }
@@ -393,8 +393,8 @@ fn allocate_discount_to_lines(
 mod tests {
     use super::apply_promos_to_lines;
     use crate::cart::CartLineItem;
+    use apex_edge_clock::{Duration, Timestamp};
     use apex_edge_contracts::{PromoAction, PromoCondition, Promotion, PromotionType};
-    use chrono::{Duration, Utc};
     use uuid::Uuid;
 
     fn line(item_id: Uuid, total: u64) -> CartLineItem {
@@ -442,8 +442,8 @@ mod tests {
             name: "10 off".into(),
             promo_type: PromotionType::PercentageOff { percent_bps: 1000 },
             priority: 10,
-            valid_from: Utc::now() - Duration::minutes(1),
-            valid_until: Some(Utc::now() + Duration::minutes(1)),
+            valid_from: Timestamp::now() - Duration::minutes(1),
+            valid_until: Some(Timestamp::now() + Duration::minutes(1)),
             conditions: vec![],
             actions: vec![PromoAction::ApplyToBasket],
             version: 1,
@@ -463,8 +463,8 @@ mod tests {
             name: "min basket".into(),
             promo_type: PromotionType::FixedAmountOff { amount_cents: 100 },
             priority: 1,
-            valid_from: Utc::now() - Duration::minutes(1),
-            valid_until: Some(Utc::now() + Duration::minutes(1)),
+            valid_from: Timestamp::now() - Duration::minutes(1),
+            valid_until: Some(Timestamp::now() + Duration::minutes(1)),
             conditions: vec![PromoCondition::MinBasketAmount { amount_cents: 9999 }],
             actions: vec![PromoAction::ApplyToBasket],
             version: 1,
@@ -486,8 +486,8 @@ mod tests {
             name: "Buy 2 get 50% off each".into(),
             promo_type: PromotionType::PercentageOff { percent_bps: 5000 },
             priority: 20,
-            valid_from: Utc::now() - Duration::minutes(1),
-            valid_until: Some(Utc::now() + Duration::minutes(1)),
+            valid_from: Timestamp::now() - Duration::minutes(1),
+            valid_until: Some(Timestamp::now() + Duration::minutes(1)),
             conditions: vec![PromoCondition::ItemInBasket {
                 item_id: item,
                 min_quantity: 2,
@@ -519,8 +519,8 @@ mod tests {
             name: "Buy 2 get 20% off eligible units".into(),
             promo_type: PromotionType::PercentageOff { percent_bps: 2000 },
             priority: 100,
-            valid_from: Utc::now() - Duration::minutes(1),
-            valid_until: Some(Utc::now() + Duration::minutes(1)),
+            valid_from: Timestamp::now() - Duration::minutes(1),
+            valid_until: Some(Timestamp::now() + Duration::minutes(1)),
             conditions: vec![PromoCondition::ItemInBasket {
                 item_id: item,
                 min_quantity: 2,
@@ -551,8 +551,8 @@ mod tests {
             name: "Buy 2 get 20% off eligible units".into(),
             promo_type: PromotionType::PercentageOff { percent_bps: 2000 },
             priority: 100,
-            valid_from: Utc::now() - Duration::minutes(1),
-            valid_until: Some(Utc::now() + Duration::minutes(1)),
+            valid_from: Timestamp::now() - Duration::minutes(1),
+            valid_until: Some(Timestamp::now() + Duration::minutes(1)),
             conditions: vec![PromoCondition::ItemInBasket {
                 item_id: item,
                 min_quantity: 2,
@@ -585,8 +585,8 @@ mod tests {
                 get_quantity: 1,
             },
             priority: 100,
-            valid_from: Utc::now() - Duration::minutes(1),
-            valid_until: Some(Utc::now() + Duration::minutes(1)),
+            valid_from: Timestamp::now() - Duration::minutes(1),
+            valid_until: Some(Timestamp::now() + Duration::minutes(1)),
             conditions: vec![PromoCondition::ItemInBasket {
                 item_id: item,
                 min_quantity: 3,
@@ -615,8 +615,8 @@ mod tests {
             name: "Override to 60".into(),
             promo_type: PromotionType::PriceOverride { price_cents: 60 },
             priority: 100,
-            valid_from: Utc::now() - Duration::minutes(1),
-            valid_until: Some(Utc::now() + Duration::minutes(1)),
+            valid_from: Timestamp::now() - Duration::minutes(1),
+            valid_until: Some(Timestamp::now() + Duration::minutes(1)),
             conditions: vec![PromoCondition::ItemInBasket {
                 item_id: item,
                 min_quantity: 1,

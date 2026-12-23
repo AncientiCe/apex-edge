@@ -1,7 +1,7 @@
 //! Durable finalized order ledger.
 
+use apex_edge_clock::Timestamp;
 use apex_edge_contracts::PaymentEntryMethod;
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::{Row, SqliteConnection, SqlitePool};
 use uuid::Uuid;
@@ -29,7 +29,7 @@ pub struct NewOrderLedgerEntry {
     pub fiscal_id: Option<String>,
     pub fiscal_signature: Option<String>,
     pub fiscal_qr_payload: Option<String>,
-    pub fiscal_signed_at: Option<DateTime<Utc>>,
+    pub fiscal_signed_at: Option<Timestamp>,
     pub fiscal_pending: bool,
 }
 
@@ -74,15 +74,15 @@ pub struct OrderLedgerEntry {
     pub tax_cents: u64,
     pub total_cents: u64,
     pub submission_id: Option<Uuid>,
-    pub created_at: DateTime<Utc>,
-    pub finalized_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub finalized_at: Timestamp,
     pub lines: Vec<OrderLineEntry>,
     pub payments: Vec<OrderPaymentEntry>,
     pub fiscal_provider: Option<String>,
     pub fiscal_id: Option<String>,
     pub fiscal_signature: Option<String>,
     pub fiscal_qr_payload: Option<String>,
-    pub fiscal_signed_at: Option<DateTime<Utc>>,
+    pub fiscal_signed_at: Option<Timestamp>,
     pub fiscal_pending: bool,
 }
 
@@ -95,7 +95,7 @@ pub struct OrderLedgerSummary {
     pub shift_id: Option<Uuid>,
     pub state: String,
     pub total_cents: u64,
-    pub finalized_at: DateTime<Utc>,
+    pub finalized_at: Timestamp,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -131,10 +131,8 @@ fn parse_uuid(s: &str) -> Result<Uuid, PoolError> {
     Uuid::parse_str(s).map_err(|_| PoolError::Other("bad uuid".into()))
 }
 
-fn parse_datetime(s: &str) -> DateTime<Utc> {
-    DateTime::parse_from_rfc3339(s)
-        .map(|dt| dt.with_timezone(&Utc))
-        .unwrap_or_else(|_| Utc::now())
+fn parse_datetime(s: &str) -> Timestamp {
+    Timestamp::parse(s).unwrap_or_else(|_| Timestamp::now())
 }
 
 fn normalize_tender_type(tender_type: &str) -> String {
@@ -178,7 +176,7 @@ async fn write_order_ledger_entry(
     tx: &mut SqliteConnection,
     order: &NewOrderLedgerEntry,
 ) -> Result<(), PoolError> {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     sqlx::query(
         "INSERT INTO orders (id, cart_id, store_id, register_id, shift_id, state, subtotal_cents, discount_cents, tax_cents, total_cents, submission_id, created_at, finalized_at, fiscal_provider, fiscal_id, fiscal_signature, fiscal_qr_payload, fiscal_signed_at, fiscal_pending) \
          VALUES (?, ?, ?, ?, ?, 'finalized', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) \

@@ -31,7 +31,7 @@ axum = { version = "0.7", features = ["json"] }
 axum-server = { version = "0.8", features = ["tls-rustls"] }
 rustls = { version = "0.23", default-features = false, features = ["aws-lc-rs", "std", "tls12"] }
 metrics = "0.23"
-chrono = { version = "0.4", features = ["serde"] }
+apex-edge-clock = { path = "../crates/clock" }
 tower = "0.4"
 tower-http = { version = "0.5", features = ["cors"] }
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite"] }
@@ -46,7 +46,7 @@ apex-edge-metrics = { path = "../crates/metrics" }
 apex-edge-storage = { path = "../crates/storage" }
 tempfile = "3"
 axum = { version = "0.7", features = ["json"] }
-chrono = { version = "0.4", features = ["serde"] }
+apex-edge-clock = { path = "../crates/clock" }
 reqwest = { version = "0.12", features = ["json"] }
 serde_json = "1.0"
 tokio = { version = "1", features = ["full"] }

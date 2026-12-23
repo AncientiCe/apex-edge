@@ -1,6 +1,6 @@
 //! Price books and tax rules (HQ -> ApexEdge sync).
 
-use chrono::{DateTime, Utc};
+use apex_edge_clock::Timestamp;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -8,8 +8,8 @@ use uuid::Uuid;
 pub struct PriceBook {
     pub id: Uuid,
     pub name: String,
-    pub effective_from: DateTime<Utc>,
-    pub effective_until: Option<DateTime<Utc>>,
+    pub effective_from: Timestamp,
+    pub effective_until: Option<Timestamp>,
     pub entries: Vec<PriceBookEntry>,
     pub version: u64,
 }

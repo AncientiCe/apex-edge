@@ -1,9 +1,9 @@
 //! Auth persistence: pairing codes, trusted devices, sessions, associate cache.
 
+use apex_edge_clock::Timestamp;
 use apex_edge_metrics::{
     DB_OPERATIONS_TOTAL, DB_OPERATION_DURATION_SECONDS, DB_OUTCOME_ERROR, DB_OUTCOME_SUCCESS,
 };
-use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
 use std::time::Instant;
 use uuid::Uuid;
@@ -16,10 +16,10 @@ pub struct DevicePairingCodeRow {
     pub store_id: Uuid,
     pub code_hash: String,
     pub created_by: String,
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: Timestamp,
     pub attempts: i64,
     pub max_attempts: i64,
-    pub consumed_at: Option<DateTime<Utc>>,
+    pub consumed_at: Option<Timestamp>,
     pub consumed_device_id: Option<Uuid>,
 }
 
@@ -32,8 +32,8 @@ pub struct TrustedDeviceRow {
     pub platform: Option<String>,
     pub secret_hash: String,
     pub status: String,
-    pub enrolled_at: DateTime<Utc>,
-    pub revoked_at: Option<DateTime<Utc>>,
+    pub enrolled_at: Timestamp,
+    pub revoked_at: Option<Timestamp>,
 }
 
 #[derive(Debug, Clone)]
@@ -42,15 +42,13 @@ pub struct AuthSessionRow {
     pub associate_id: String,
     pub store_id: Uuid,
     pub device_id: Uuid,
-    pub access_exp: DateTime<Utc>,
-    pub refresh_exp: DateTime<Utc>,
-    pub revoked_at: Option<DateTime<Utc>>,
+    pub access_exp: Timestamp,
+    pub refresh_exp: Timestamp,
+    pub revoked_at: Option<Timestamp>,
 }
 
-fn parse_dt(s: &str) -> DateTime<Utc> {
-    DateTime::parse_from_rfc3339(s)
-        .map(|d| d.with_timezone(&Utc))
-        .unwrap_or_else(|_| Utc::now())
+fn parse_dt(s: &str) -> Timestamp {
+    Timestamp::parse(s).unwrap_or_else(|_| Timestamp::now())
 }
 
 fn db_outcome<T>(result: &Result<T, sqlx::Error>) -> &'static str {
@@ -66,13 +64,13 @@ pub async fn create_device_pairing_code(
     store_id: Uuid,
     code_hash: &str,
     created_by: &str,
-    expires_at: DateTime<Utc>,
+    expires_at: Timestamp,
     max_attempts: i64,
 ) -> Result<Uuid, PoolError> {
     const OP: &str = "create_device_pairing_code";
     let start = Instant::now();
     let id = Uuid::new_v4();
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let result = sqlx::query(
         "INSERT INTO device_pairing_codes
         (id, store_id, code_hash, created_by, expires_at, attempts, max_attempts, created_at)
@@ -165,7 +163,7 @@ pub async fn consume_pairing_code(
 ) -> Result<(), PoolError> {
     const OP: &str = "consume_pairing_code";
     let start = Instant::now();
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let result = sqlx::query(
         "UPDATE device_pairing_codes
          SET consumed_at = ?, consumed_device_id = ?
@@ -195,7 +193,7 @@ pub async fn create_trusted_device(
 ) -> Result<(), PoolError> {
     const OP: &str = "create_trusted_device";
     let start = Instant::now();
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let result = sqlx::query(
         "INSERT INTO trusted_devices (id, store_id, register_id, device_name, platform, secret_hash, status, enrolled_at)
          VALUES (?, ?, ?, ?, ?, ?, 'active', ?)",
@@ -286,7 +284,7 @@ pub async fn upsert_associate_identity(
 ) -> Result<(), PoolError> {
     const OP: &str = "upsert_associate_identity";
     let start = Instant::now();
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let result = sqlx::query(
         "INSERT INTO associate_identities (associate_id, store_id, name, email, claims_json, updated_at)
          VALUES (?, ?, ?, ?, ?, ?)
@@ -315,12 +313,12 @@ pub async fn create_auth_session(
     associate_id: &str,
     store_id: Uuid,
     device_id: Uuid,
-    access_exp: DateTime<Utc>,
-    refresh_exp: DateTime<Utc>,
+    access_exp: Timestamp,
+    refresh_exp: Timestamp,
 ) -> Result<(), PoolError> {
     const OP: &str = "create_auth_session";
     let start = Instant::now();
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let result = sqlx::query(
         "INSERT INTO auth_sessions (session_id, associate_id, store_id, device_id, access_exp, refresh_exp, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -390,7 +388,7 @@ pub async fn get_auth_session(
 pub async fn revoke_auth_session(pool: &SqlitePool, session_id: Uuid) -> Result<(), PoolError> {
     const OP: &str = "revoke_auth_session";
     let start = Instant::now();
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let result = sqlx::query(
         "UPDATE auth_sessions
          SET revoked_at = ?

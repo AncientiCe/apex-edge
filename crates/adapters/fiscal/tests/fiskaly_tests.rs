@@ -8,10 +8,10 @@ use apex_edge_adapters_fiscal::{
     qr, CashPoint, FiscalError, FiscalLine, FiscalProvider, FiscalTender, FiscalTenderType,
     FiscalTransaction, FiscalTransactionKind, FiskalyConfig, FiskalyMarket, FiskalyProvider,
 };
+use apex_edge_clock::Timestamp;
 use axum::extract::State;
 use axum::routing::{post, put};
 use axum::{Json, Router};
-use chrono::{TimeZone, Utc};
 use uuid::Uuid;
 
 fn cash_point() -> CashPoint {
@@ -31,7 +31,7 @@ fn sale() -> FiscalTransaction {
         kind: FiscalTransactionKind::Sale,
         reference_transaction_id: None,
         cash_point: cash_point(),
-        occurred_at: Utc.with_ymd_and_hms(2026, 3, 4, 10, 30, 0).unwrap(),
+        occurred_at: Timestamp::utc(2026, 3, 4, 10, 30, 0),
         currency: "EUR".into(),
         lines: vec![FiscalLine {
             line_id: Uuid::nil(),

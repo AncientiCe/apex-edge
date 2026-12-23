@@ -1,10 +1,10 @@
+use apex_edge_clock::{Duration, Timestamp};
 use apex_edge_contracts::{
     AddPaymentInput, CartStateKind, CouponDefinition, PriceBookEntry, PromoAction, PromoCondition,
     Promotion, PromotionType, TaxRule,
 };
 use apex_edge_domain::{apply_promos_to_lines, AddLineItemInput, Cart, CartLineItem};
 use apex_edge_domain::{base_price_cents, check_eligibility, coupon_discount_cents, tax_for_line};
-use chrono::{Duration, Utc};
 use uuid::Uuid;
 
 #[test]
@@ -84,8 +84,8 @@ fn coupon_eligibility_rejects_expired_coupon() {
         promo_id: Uuid::new_v4(),
         max_redemptions_total: Some(10),
         max_redemptions_per_customer: Some(1),
-        valid_from: Utc::now() - Duration::days(10),
-        valid_until: Some(Utc::now() - Duration::days(1)),
+        valid_from: Timestamp::now() - Duration::days(10),
+        valid_until: Some(Timestamp::now() - Duration::days(1)),
         version: 1,
     };
     let out = check_eligibility(&def, 0, Some(0), 1000, 0);
@@ -103,8 +103,8 @@ fn cart_progression_buy_2_promo_repeats_on_every_pair() {
         name: "Buy 2 get 20% off".into(),
         promo_type: PromotionType::PercentageOff { percent_bps: 2000 },
         priority: 10,
-        valid_from: Utc::now() - Duration::minutes(1),
-        valid_until: Some(Utc::now() + Duration::minutes(1)),
+        valid_from: Timestamp::now() - Duration::minutes(1),
+        valid_until: Some(Timestamp::now() + Duration::minutes(1)),
         conditions: vec![PromoCondition::ItemInBasket {
             item_id,
             min_quantity: 2,

@@ -80,7 +80,7 @@ This runs (in order):
 | `cargo fmt --all -- --check` | Formatting |
 | `cargo clippy --workspace --all-targets --all-features -- -D warnings` | Lints (warnings are errors) |
 | `cargo test --workspace --all-features` | Unit, integration, smoke, and journey tests |
-| `cargo audit` | Known security advisories in dependencies |
+| `cargo audit --deny warnings` | Known security advisories, unmaintained and yanked dependencies |
 | `cd frontend && npm run lint && npm run test` | Frontend ESLint + Vitest |
 
 Run individual targets:

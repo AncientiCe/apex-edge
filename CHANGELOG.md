@@ -13,6 +13,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Upgrade `sqlx` to 0.9 and `rusqlite` to 0.43, which bundle a patched SQLite, and refresh `openssl`, `serde_json`, `url` and `quinn-udp`. `cargo audit` reports no known vulnerabilities.
 - Update `rustix`, `hyper` and `pin-project-lite` to clear an unsoundness notice, an abandoned crate and a yanked version.
+- Replace the unmaintained `chrono` crate with `time`, behind the new `apex-edge-clock` crate. Stored and sent timestamps keep their exact format. Malformed timestamps, such as ones without zero padding, are now rejected.
+- `make audit` and CI now fail on audit notices as well as vulnerabilities.
 
 ### Removed
 

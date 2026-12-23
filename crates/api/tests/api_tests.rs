@@ -4,6 +4,7 @@ use apex_edge_api::{
     list_orders_handler, ready, search_products, serve_metrics, sync_status, AppState,
     OrderListQuery, ProductSearchQuery,
 };
+use apex_edge_clock::{Duration, Timestamp};
 use apex_edge_contracts::{
     AddLineItemPayload, ApplyCouponPayload, ApplyPromoPayload, CartState, CatalogItem,
     ContractVersion, CouponDefinition, CreateCartPayload, PosCommand, PosRequestEnvelope,
@@ -20,7 +21,6 @@ use axum::{
     extract::{Query, State},
     Json,
 };
-use chrono::{Duration, Utc};
 use sqlx::sqlite::SqlitePoolOptions;
 use uuid::Uuid;
 
@@ -207,7 +207,7 @@ async fn sync_status_is_fresh_right_after_a_successful_sync() {
         .await
         .expect("pool");
     run_migrations(&pool).await.expect("migrations");
-    apex_edge_storage::record_successful_sync(&pool, Utc::now())
+    apex_edge_storage::record_successful_sync(&pool, Timestamp::now())
         .await
         .expect("record success");
 
@@ -556,8 +556,8 @@ async fn add_line_item_response_includes_applied_promo_name() {
         name: "Donna Dress 2 for 1".into(),
         promo_type: PromotionType::PercentageOff { percent_bps: 10000 },
         priority: 100,
-        valid_from: Utc::now() - Duration::minutes(5),
-        valid_until: Some(Utc::now() + Duration::minutes(5)),
+        valid_from: Timestamp::now() - Duration::minutes(5),
+        valid_until: Some(Timestamp::now() + Duration::minutes(5)),
         conditions: vec![],
         actions: vec![PromoAction::ApplyToBasket],
         version: 1,
@@ -1136,8 +1136,8 @@ async fn apply_and_remove_coupon_updates_cart_coupon_state() {
         name: "Save 200 cents".into(),
         promo_type: PromotionType::FixedAmountOff { amount_cents: 200 },
         priority: 100,
-        valid_from: Utc::now() - Duration::minutes(5),
-        valid_until: Some(Utc::now() + Duration::minutes(5)),
+        valid_from: Timestamp::now() - Duration::minutes(5),
+        valid_until: Some(Timestamp::now() + Duration::minutes(5)),
         conditions: vec![PromoCondition::MinBasketAmount { amount_cents: 1 }],
         actions: vec![PromoAction::ApplyToBasket],
         version: 1,
@@ -1159,8 +1159,8 @@ async fn apply_and_remove_coupon_updates_cart_coupon_state() {
             promo_id: promo.id,
             max_redemptions_total: Some(1000),
             max_redemptions_per_customer: Some(10),
-            valid_from: Utc::now() - Duration::minutes(5),
-            valid_until: Some(Utc::now() + Duration::minutes(5)),
+            valid_from: Timestamp::now() - Duration::minutes(5),
+            valid_until: Some(Timestamp::now() + Duration::minutes(5)),
             version: 1,
         },
     )
@@ -1375,8 +1375,8 @@ async fn apply_and_remove_promo_updates_discount_and_applied_promos() {
         name: "Manual 20%".into(),
         promo_type: PromotionType::PercentageOff { percent_bps: 2000 },
         priority: 100,
-        valid_from: Utc::now() - Duration::minutes(5),
-        valid_until: Some(Utc::now() + Duration::minutes(5)),
+        valid_from: Timestamp::now() - Duration::minutes(5),
+        valid_until: Some(Timestamp::now() + Duration::minutes(5)),
         conditions: vec![PromoCondition::MinBasketAmount { amount_cents: 1 }],
         actions: vec![PromoAction::ApplyToBasket],
         version: 1,
@@ -1511,8 +1511,8 @@ async fn apply_coupon_rejects_when_redemption_limit_reached() {
         name: "Limited coupon promo".into(),
         promo_type: PromotionType::FixedAmountOff { amount_cents: 200 },
         priority: 100,
-        valid_from: Utc::now() - Duration::minutes(5),
-        valid_until: Some(Utc::now() + Duration::minutes(5)),
+        valid_from: Timestamp::now() - Duration::minutes(5),
+        valid_until: Some(Timestamp::now() + Duration::minutes(5)),
         conditions: vec![PromoCondition::MinBasketAmount { amount_cents: 1 }],
         actions: vec![PromoAction::ApplyToBasket],
         version: 1,
@@ -1531,8 +1531,8 @@ async fn apply_coupon_rejects_when_redemption_limit_reached() {
         promo_id: promo.id,
         max_redemptions_total: Some(0),
         max_redemptions_per_customer: None,
-        valid_from: Utc::now() - Duration::minutes(5),
-        valid_until: Some(Utc::now() + Duration::minutes(5)),
+        valid_from: Timestamp::now() - Duration::minutes(5),
+        valid_until: Some(Timestamp::now() + Duration::minutes(5)),
         version: 1,
     };
     upsert_coupon_definition(&pool, store_id, &coupon_def)

@@ -19,7 +19,7 @@ struct ExternalClaims {
 }
 
 fn external_token(iss: &str, aud: &str, store_id: Uuid, secret: &str) -> String {
-    let now = chrono::Utc::now().timestamp() as usize;
+    let now = apex_edge_clock::Timestamp::now().unix_seconds() as usize;
     let claims = ExternalClaims {
         sub: "associate-1".into(),
         iss: iss.into(),

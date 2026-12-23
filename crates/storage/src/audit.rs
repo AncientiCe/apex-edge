@@ -7,7 +7,7 @@
 //! Chain formula:
 //! `hash_n = HMAC-SHA256(hub_key, prev_hash || '|' || event_type || '|' || entity_id || '|' || payload || '|' || created_at)`.
 
-use chrono::Utc;
+use apex_edge_clock::Timestamp;
 use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
@@ -97,7 +97,7 @@ pub async fn record(
     payload: &str,
 ) -> Result<(), PoolError> {
     let key = current_key();
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_rfc3339();
     let entity_id_str = entity_id.map(|u| u.to_string());
     let mut tx = pool.begin().await?;
 

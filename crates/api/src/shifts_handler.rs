@@ -9,6 +9,7 @@
 //! - `CloseTill` writes variance, emits HQ shift submission, generates Z-report
 //!   document, records audit.
 
+use apex_edge_clock::Timestamp;
 use apex_edge_contracts::{
     build_shift_submission_envelope, CashCountPayload, CloseTillPayload, ContractVersion,
     GetXReportPayload, HqShiftMovement, HqShiftPayload, NoSalePayload, OpenTillPayload,
@@ -23,7 +24,6 @@ use apex_edge_storage::{
     fetch_approval, fetch_open_shift, fetch_shift, insert_shift_movement, list_shift_movements,
     open_shift, record, ApprovalState,
 };
-use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use crate::stream::{stream_broadcast, StreamKind};
@@ -403,10 +403,8 @@ pub async fn close_till(
     let hq_payload = HqShiftPayload {
         shift_id: shift.id,
         associate_id: shift.associate_id.clone(),
-        opened_at: DateTime::parse_from_rfc3339(&shift.opened_at)
-            .map(|dt| dt.with_timezone(&Utc))
-            .unwrap_or_else(|_| Utc::now()),
-        closed_at: Some(Utc::now()),
+        opened_at: Timestamp::parse(&shift.opened_at).unwrap_or_else(|_| Timestamp::now()),
+        closed_at: Some(Timestamp::now()),
         opening_float_cents: shift.opening_float_cents,
         expected_cents: expected,
         counted_cents: payload.counted_cents as i64,

@@ -1,6 +1,6 @@
 //! Latest-only sync run and per-entity status (for status page and progress).
 
-use chrono::{DateTime, Utc};
+use apex_edge_clock::Timestamp;
 use sqlx::SqlitePool;
 use thiserror::Error;
 
@@ -22,8 +22,8 @@ impl From<sqlx::Error> for SyncStatusError {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LatestSyncRun {
     pub state: String,
-    pub started_at: Option<DateTime<Utc>>,
-    pub finished_at: Option<DateTime<Utc>>,
+    pub started_at: Option<Timestamp>,
+    pub finished_at: Option<Timestamp>,
     pub last_error: Option<String>,
 }
 
@@ -34,14 +34,12 @@ pub struct EntitySyncStatus {
     pub current: u64,
     pub total: Option<u64>,
     pub percent: Option<f64>,
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
     pub status: String,
 }
 
-fn parse_datetime(s: &str) -> Option<DateTime<Utc>> {
-    DateTime::parse_from_rfc3339(s)
-        .ok()
-        .map(|dt| dt.with_timezone(&Utc))
+fn parse_datetime(s: &str) -> Option<Timestamp> {
+    Timestamp::parse(s).ok()
 }
 
 /// Get latest sync run (single row; None if never run).
@@ -67,8 +65,8 @@ pub async fn get_latest_sync_run(
 pub async fn upsert_latest_sync_run(
     pool: &SqlitePool,
     state: &str,
-    started_at: Option<DateTime<Utc>>,
-    finished_at: Option<DateTime<Utc>>,
+    started_at: Option<Timestamp>,
+    finished_at: Option<Timestamp>,
     last_error: Option<&str>,
 ) -> Result<(), SyncStatusError> {
     let started = started_at.map(|t| t.to_rfc3339());
@@ -97,7 +95,7 @@ pub async fn upsert_latest_sync_run(
 /// compute sync staleness and the degraded-mode flag.
 pub async fn record_successful_sync(
     pool: &SqlitePool,
-    finished_at: DateTime<Utc>,
+    finished_at: Timestamp,
 ) -> Result<(), SyncStatusError> {
     let finished = finished_at.to_rfc3339();
     sqlx::query(
@@ -116,7 +114,7 @@ pub async fn record_successful_sync(
 /// Get the timestamp of the last successful sync, if any.
 pub async fn get_last_successful_sync_at(
     pool: &SqlitePool,
-) -> Result<Option<DateTime<Utc>>, SyncStatusError> {
+) -> Result<Option<Timestamp>, SyncStatusError> {
     let row = sqlx::query_as::<_, (Option<String>,)>(
         "SELECT finished_at FROM sync_run WHERE id = 'last_success'",
     )
@@ -156,7 +154,7 @@ pub async fn upsert_entity_sync_status(
     current: u64,
     total: Option<u64>,
     percent: Option<f64>,
-    updated_at: DateTime<Utc>,
+    updated_at: Timestamp,
     status: &str,
 ) -> Result<(), SyncStatusError> {
     let updated = updated_at.to_rfc3339();
